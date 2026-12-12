@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ちいさなゆうしゃ３">
+  <rect width="512" height="512" rx="108" fill="#24305e"/>
+  <circle cx="92" cy="96" r="6" fill="#fff6c0"/>
+  <circle cx="420" cy="80" r="5" fill="#fff6c0"/>
+  <circle cx="452" cy="170" r="4" fill="#fff6c0"/>
+  <circle cx="60" cy="210" r="4" fill="#fff6c0"/>
+  <polygon points="410,92 422,124 456,126 430,146 440,178 410,160 380,178 390,146 364,126 398,124" fill="#ffd84a" stroke="#2a1a10" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M0 400 L140 330 L250 390 L380 320 L512 380 L512 512 L0 512 Z" fill="#2f6b3f"/>
+  <ellipse cx="256" cy="452" rx="120" ry="18" fill="#1d4a2a"/>
+  <polygon points="150,170 118,92 196,150" fill="#f4f4f4" stroke="#2a1a10" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="362,170 394,92 316,150" fill="#f4f4f4" stroke="#2a1a10" stroke-width="8" stroke-linejoin="round"/>
+  <ellipse cx="256" cy="300" rx="120" ry="112" fill="#ffd8b8" stroke="#2a1a10" stroke-width="10"/>
+  <path d="M136 262 Q136 136 256 136 Q376 136 376 262 Z" fill="#a9b2bd" stroke="#2a1a10" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="128" y="246" width="256" height="30" rx="8" fill="#ffcf3a" stroke="#2a1a10" stroke-width="8"/>
+  <rect x="244" y="150" width="24" height="96" fill="#7d8794"/>
+  <ellipse cx="212" cy="320" rx="15" ry="20" fill="#2a1a10"/>
+  <ellipse cx="300" cy="320" rx="15" ry="20" fill="#2a1a10"/>
+  <circle cx="217" cy="313" r="5" fill="#fff"/>
+  <circle cx="305" cy="313" r="5" fill="#fff"/>
+  <ellipse cx="178" cy="352" rx="18" ry="11" fill="#ff9fb0"/>
+  <ellipse cx="334" cy="352" rx="18" ry="11" fill="#ff9fb0"/>
+  <path d="M236 366 Q256 384 276 366" fill="none" stroke="#2a1a10" stroke-width="8" stroke-linecap="round"/>
+</svg>
