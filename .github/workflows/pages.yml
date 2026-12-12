@@ -1,0 +1,81 @@
+# アプリ置き場 (kakugawari.github.io) の公開。
+# main に入ったら、テストを流してから全部のアプリを GitHub Pages に公開する。
+# プルリクエストではテストだけ流す (公開はしない)。
+#
+# はじめに 1 回だけ、リポジトリの Settings → Pages → Build and deployment の
+# Source を「GitHub Actions」にする。公開先は https://kakugawari.github.io/<フォルダ名>/
+#
+# ブラウザのテストは「変わったアプリ」だけで流す (tools/changed-apps.js)。
+# 殻 (shell/)・道具 (tools/)・このファイルが変わったときは全部のアプリで流す。
+name: test-and-publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  # 公開の途中では止めない。プルリクエストのテストは新しい方だけでよい
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: 公開用のフォルダが作れるか (名前の決まり・読み込んでいるのに無いファイル)
+        run: node tools/build-site.js _site
+      - name: 変わったアプリを調べる
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="origin/${{ github.base_ref }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            BASE="${{ github.event.before }}"
+          else
+            BASE=""
+          fi
+          APPS="$(node tools/changed-apps.js "$BASE")"
+          echo "変わったアプリ: ${APPS:-なし}"
+          echo "apps=$APPS" >> "$GITHUB_OUTPUT"
+      - name: ブラウザで動かすテスト (変わったアプリだけ)
+        if: steps.changed.outputs.apps != ''
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          node tools/browser-check.js ${{ steps.changed.outputs.apps }}
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 公開するファイルだけを集める (版の番号とオフライン用の一覧もここで入る)
+        run: node tools/build-site.js _site "${GITHUB_SHA::7}"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
