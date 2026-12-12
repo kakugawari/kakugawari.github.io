@@ -1,0 +1,12 @@
+{
+  "name": "kakugawari-apps",
+  "private": true,
+  "description": "kakugawari のアプリ置き場。アプリ 1 つ = いちばん上のフォルダ 1 つ。",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test",
+    "test:ui": "node tools/browser-check.js",
+    "build": "node tools/build-site.js _site",
+    "new": "node tools/new-app.js"
+  }
+}

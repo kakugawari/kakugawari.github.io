@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>殻のおためし</title>
+<meta name="description" content="kakugawari のアプリの共通の殻">
+<meta name="theme-color" content="#151a2e">
+<!-- ホーム画面に追加して開いたとき、時計や電池の帯の下まで画面を描く。
+     無いと iOS は帯の下からページを始め、帯を theme-color の板で塗る (画面のいちばん上が別の色になる)。
+     上の安全域は styles.css の env(safe-area-inset-top) で空けてある。
+     iOS は追加したときの設定を覚えているので、前に追加したアイコンは作り直さないと変わらない -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+<!-- 共通の殻。この 3 つはアプリの JS より先に読む。中身はアプリごとに書き換えない (名札の app.config.js だけ書き換える) -->
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+</head>
+<body>
+
+<div id="app">
+  <header id="topbar">
+    <h1 class="title">殻のおためし</h1>
+    <div class="topbar-actions">
+      <span class="coins" id="coins">🪙 0</span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <!-- ここから下はおためし (殻の使い方の見本)。新しいアプリでは消して、アプリの画面を書く -->
+    <section class="card">
+      <p class="lead">5びょうで なんかい たたける？</p>
+      <button type="button" id="btnTap" class="tap">スタート</button>
+      <p class="result" id="result">—</p>
+      <p class="sub" id="best">じこベスト —</p>
+      <div class="meter"><div class="meter-bar" id="titleBar"></div></div>
+      <p class="sub" id="title">しょうごう —</p>
+    </section>
+
+    <section class="card">
+      <p class="lead">ガチャ <small id="gachaCost"></small></p>
+      <div class="row">
+        <button type="button" id="btnGacha" class="btn btn-primary">1かい</button>
+        <button type="button" id="btnGacha10" class="btn">10かい</button>
+      </div>
+      <p class="sub" id="pity"></p>
+      <ul class="dex" id="dex"></ul>
+    </section>
+
+    <p class="note">
+      <button type="button" id="btnReset" class="btn btn-quiet">きろくを消す</button>
+      <span class="build">版 <span id="build"></span></span>
+    </p>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./core.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
