@@ -301,6 +301,13 @@ $('go').onclick=()=>{
 
 /* ---------------- まわす ---------------- */
 let prev=0;
+// 見えないはずの根っこの背景にも、地平線の色を敷いておく (iPhone のホーム画面から開いたとき、下まで描けなかった所が紺のベタにならないように)
+let bgT=0;
+function paintRoot(){
+  const st=sky.state, h=Sora.palette(st.sunE,st.morning,st.night,st.over).hor;
+  const c='rgb('+h.map(v=>Math.round(Math.max(0,Math.min(1,v))*255)).join(',')+')';
+  if(document.documentElement.style.backgroundColor!==c) document.documentElement.style.backgroundColor=c;
+}
 function loop(now){
   const dt=prev?Math.min(0.1,(now-prev)/1000):0.016; prev=now;
   if(flowing){
@@ -309,6 +316,7 @@ function loop(now){
     if(Math.random()<0.05){ markPreset(); updateSunLabel(); }
   }
   growTick(now);
+  if(now-bgT>600){ bgT=now; paintRoot(); }
   if(windNode&&soundOn){
     const w=+$('wind').value/100, wob=0.5+0.5*Math.sin(now/2300)*Math.sin(now/3700);
     windNode.g.gain.setTargetAtTime((0.008+w*0.05)*(0.6+0.4*wob)*(document.hidden?0:1),windNode.c.currentTime,0.3);
