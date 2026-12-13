@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2350">
+<title>そらスケッチ</title>
+<meta name="claude:search" content="指でなぞって空に雲を描く、ゆったりしたお絵かきアプリ。綿雲・入道雲・鱗雲・筋雲などを描くと、太陽や月の光で雲の縁が輝き、雲のすき間から光の筋がこぼれます。時刻を流すと朝焼けから夕焼け、月夜まで空の色が変わります。海や丘の景色、風、やさしい音もあります。">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body class="titled">
+<canvas id="sky"></canvas>
+
+<header id="top" class="fadeable">
+  <button id="logo" class="glass" aria-label="メニュー">そらスケッチ
+    <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4.5l4 3.5 4-3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+  <div class="sp"></div>
+  <button id="omakase" class="pill glass" aria-label="おまかせの空">
+    <svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.6 4.9.2-3.9 3 1.4 4.7-4-2.8-4 2.8 1.4-4.7-3.9-3 4.9-.2z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>おまかせ</button>
+  <button id="watch" class="pill glass" aria-label="眺める">
+    <svg viewBox="0 0 20 20"><path d="M1.8 10s3-5.4 8.2-5.4S18.2 10 18.2 10s-3 5.4-8.2 5.4S1.8 10 1.8 10z" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="10" cy="10" r="2.5" fill="#fff"/></svg>眺める</button>
+</header>
+
+<div id="hint">空をなぞって、雲を描く</div>
+<div id="toast" class="glass"></div>
+<div id="watchHint">さわると、道具が戻ります</div>
+
+<nav id="dock" class="glass fadeable" aria-label="道具">
+  <div class="row" id="clouds"></div>
+  <div class="row" id="tools">
+    <button class="tool" id="tSky" aria-label="空"><i class="ic" data-ic="sky"></i><span>空</span></button>
+    <button class="tool" id="tUndo" aria-label="元に戻す" disabled><i class="ic" data-ic="undo"></i><span>元に戻す</span></button>
+    <button class="tool" id="tLight" aria-label="光"><i class="ic" data-ic="ray"></i><span>光</span></button>
+    <button class="tool" id="tSun" aria-label="太陽"><i class="ic" data-ic="sun"></i><span id="sunLabel">太陽</span></button>
+    <button class="tool" id="tErase" aria-label="消しゴム"><i class="ic" data-ic="erase"></i><span>消しゴム</span></button>
+    <div class="size"><i style="width:5px;height:5px"></i><input type="range" id="size" min="40" max="220" value="100" aria-label="筆の大きさ"><i style="width:12px;height:12px"></i></div>
+  </div>
+</nav>
+
+<div id="lightPop" class="glass">
+  <div class="sl"><b>光の筋</b><small>なし</small><input type="range" id="rays" min="0" max="150" value="80" aria-label="光の筋"><small>強い</small></div>
+  <div class="sl"><b id="sunSizeLabel">太陽の大きさ</b><small>小</small><input type="range" id="sunSize" min="50" max="220" value="100" aria-label="太陽の大きさ"><small>大</small></div>
+  <div class="sl"><b>明るさ</b><small>暗</small><input type="range" id="expo" min="60" max="150" value="100" aria-label="明るさ"><small>明</small></div>
+</div>
+
+<section id="skySheet" class="sheet glass" aria-label="空">
+  <div class="grab"></div>
+  <h3>時刻</h3>
+  <div class="timeRow"><input type="range" id="time" min="0" max="1000" value="875" aria-label="時刻"><button class="flow" id="flow">時を流す</button></div>
+  <div class="ticks"><span>夜明け</span><span>朝</span><span>昼</span><span>夕</span><span>夜</span></div>
+  <h3>空の色</h3>
+  <div class="presets" id="presets"></div>
+  <h3>天気</h3>
+  <div class="seg" id="weather"><button data-v="0">晴れ</button><button data-v="1">薄曇り</button><button data-v="2">曇り</button></div>
+  <h3>景色</h3>
+  <div class="seg" id="scene"><button data-v="0">空だけ</button><button data-v="1">海</button><button data-v="2">丘</button></div>
+  <h3>雲と風</h3>
+  <div class="sl"><b>風</b><small>なし</small><input type="range" id="wind" min="0" max="100" value="0" aria-label="風"><small>強い</small></div>
+  <div class="sl"><b>雲の濃さ</b><small>淡い</small><input type="range" id="opa" min="30" max="100" value="92" aria-label="雲の濃さ"><small>濃い</small></div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<div id="menu" class="glass" role="menu">
+  <button id="mSound"><svg viewBox="0 0 20 20"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="#fff"/><path d="M13 7a4 4 0 010 6M15 4.8a7 7 0 010 10.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>音<span class="val" id="soundVal">あり</span></button>
+  <button id="mSave"><svg viewBox="0 0 20 20"><path d="M10 3v10M6 9l4 4 4-4M4 16h12" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>画像を保存</button>
+  <button id="mHow"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.2" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M8 8a2 2 0 113 1.7c-.7.4-1 .8-1 1.6M10 14v.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>あそびかた</button>
+  <hr>
+  <button id="mReset"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>リセット</button>
+</div>
+
+<div class="veil" id="saveVeil"><img id="shot" alt="描いた空"><p>長押しして「イメージを保存」<br>(さわると閉じます)</p></div>
+<div class="veil" id="howVeil"><div class="card glass">
+  <h2>あそびかた</h2>
+  <ul>
+    <li>雲をえらんで、空をなぞると雲が描けます。指を止めると、雲がふくらみます。入道雲は上へ育ちます。</li>
+    <li>太陽(夜は月)は、指でつまんで動かせます。「太陽」を押すと、どこをなぞっても太陽が動きます。</li>
+    <li>「空」で時刻・天気・景色・風を変えられます。「時を流す」で一日がゆっくり流れます。</li>
+    <li>「光」で光の筋の強さを変えられます。雲のすき間から光がこぼれます。</li>
+    <li>「おまかせ」は空をひとつ作ります。「眺める」は道具を隠して、ただ空を眺めます。</li>
+    <li>描いた空は自動で残ります。間違えたら「元に戻す」。</li>
+  </ul>
+  <p id="build" style="font-size:11px;opacity:.55;margin:6px 0 0"></p>
+  <div class="btns"><button class="btn main" data-close>わかった</button></div>
+</div></div>
+<div class="veil" id="resetVeil"><div class="card glass">
+  <h2>雲をすべて消しますか</h2>
+  <p style="text-align:left">消したあとも「元に戻す」で戻せます。</p>
+  <div class="btns"><button class="btn" data-close>やめる</button><button class="btn main" id="doReset">消す</button></div>
+</div></div>
+
+<div id="title">
+  <div class="tline"><h1>そらスケッチ</h1><div class="sub">空に触れて、雲を描く</div></div>
+  <button class="go glass" id="go">空をひらく</button>
+</div>
+<div id="rot">縦に持つと、空が描けます</div>
+<div id="nogl">この端末では空を描く仕組み(WebGL)が使えないため、<br>そらスケッチを開けませんでした。</div>
+
+<script src="oto.js"></script>
+<script src="sora.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
