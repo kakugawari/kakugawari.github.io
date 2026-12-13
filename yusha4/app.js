@@ -3875,4 +3875,4 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 {const o=loadOpt();if(o)Object.assign(OPT,o)}
 resize();requestAnimationFrame(loop);
 titleMenu();
-window.__app={night:()=>isNight(),P:()=>P,busy:()=>busy,menu:()=>menuItems.map(o=>typeof o==='string'?o:o.t),menuOpen:()=>!!menuRes,goal:()=>goalText(),stage:()=>stageNo()};
+window.__app={state:()=>state,night:()=>isNight(),P:()=>P,busy:()=>busy,menu:()=>menuItems.map(o=>typeof o==='string'?o:o.t),menuOpen:()=>!!menuRes,goal:()=>goalText(),stage:()=>stageNo()};
