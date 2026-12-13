@@ -1,0 +1,24 @@
+{
+  "name": "まるばつIQ",
+  "short_name": "まるばつIQ",
+  "description": "豆知識の○×クイズで、あそびのIQをしんだん",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4EDDF",
+  "theme_color": "#F4EDDF",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

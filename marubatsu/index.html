@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="まるばつIQ">
+<meta name="theme-color" content="#F4EDDF">
+<title>まるばつIQ</title>
+<meta name="claude:search" content="豆知識の問題に○か×で答えていくクイズゲーム。20問に答えると、正解数と速さから遊びのIQが出て、世界の上位何パーセントかと釣り鐘型のグラフで表示される。和紙のような生成りの地に、朱色の○と藍色の×。IQテスト風の知識クイズ、○×クイズ。">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+
+<!-- タイトル -->
+
+<section id="title" class="screen on">
+  <svg class="logo" viewBox="0 0 320 170" aria-hidden="true">
+    <circle cx="88" cy="85" r="58" fill="none" stroke="#C8442F" stroke-width="22"/>
+    <g stroke="var(--ai)" stroke-width="22" stroke-linecap="round"><path d="M190 37 286 133"/><path d="M286 37 190 133"/></g>
+  </svg>
+  <h1 class="min">まるばつIQ</h1>
+  <p class="lead">豆知識20もんに ○か×でこたえて<br>あなたの「あたまのよさ」をしんだん</p>
+  <div class="best" id="bestBox"></div>
+  <button class="btn" id="startBtn">はじめる</button>
+  <button class="btn ghost" id="soundBtn">おと：オン</button>
+  <p class="note">1もん12びょう。はやく正しくこたえるほどIQアップ。<br>※豆知識であそぶ「あそびのIQ」です。ほんもののIQテストとはちがいます。</p>
+  <p class="build" id="build"></p>
+</section>
+
+<!-- クイズ -->
+
+<section id="quiz" class="screen">
+  <div class="qhead"><div class="qno" id="qno"></div><div class="lv" id="qlv"></div></div>
+  <div class="timer" id="timer"><i id="tbar"></i></div>
+  <div class="dots" id="dots"></div>
+  <div class="qcard">
+    <div class="qtext" id="qtext"></div>
+    <div class="fb" id="fb">
+      <svg class="stamp" id="stamp" viewBox="0 0 100 100"></svg>
+      <div class="fbt" id="fbt"></div>
+      <div class="fba" id="fba"></div>
+      <div class="fbe" id="fbe"></div>
+      <button class="btn" id="nextBtn">つぎへ</button>
+    </div>
+  </div>
+  <div class="answers">
+    <button class="ans" id="aYes" aria-label="まる"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="#C8442F" stroke-width="13"/></svg></button>
+    <button class="ans" id="aNo" aria-label="ばつ"><svg viewBox="0 0 100 100"><g stroke="var(--ai)" stroke-width="13" stroke-linecap="round"><path d="M20 20 80 80"/><path d="M80 20 20 80"/></g></svg></button>
+  </div>
+</section>
+
+<!-- 結果 -->
+
+<section id="result" class="screen">
+  <p class="rlabel">あなたのIQは…</p>
+  <p class="iq" id="iqNum">0</p>
+  <p class="rtitle" id="rTitle"></p>
+  <p class="rank" id="rRank"></p>
+  <p class="rsub" id="rSub"></p>
+  <div class="curve"><svg id="curve" viewBox="0 0 320 130"></svg></div>
+  <div class="bd" id="bd"></div>
+  <details class="review" id="review"><summary id="rvSum"></summary><div id="rvList"></div></details>
+  <div class="rbtns">
+    <button class="btn" id="againBtn">もういちど</button>
+    <button class="btn ghost" id="homeBtn">タイトルへ</button>
+  </div>
+  <p class="note">※豆知識であそぶ「あそびのIQ」。平均100・ばらつき15のふつうの分布(ほんもののIQと同じものさし)で、上位何%かを計算しています。</p>
+</section>
+
+</div>
+
+<script src="./core.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

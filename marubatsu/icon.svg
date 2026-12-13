@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#F4EDDF"/>
+  <circle cx="160" cy="200" r="88" fill="none" stroke="#C8442F" stroke-width="34"/>
+  <g stroke="#27466B" stroke-width="34" stroke-linecap="round"><path d="M292 120 432 260"/><path d="M432 120 292 260"/></g>
+  <text x="256" y="430" text-anchor="middle" font-family="Hiragino Sans, Noto Sans JP, sans-serif" font-size="120" font-weight="800" fill="#2A2522">IQ</text>
+</svg>
