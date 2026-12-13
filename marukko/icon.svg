@@ -1,23 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc2ff"/><stop offset="1" stop-color="#bfe8ff"/></linearGradient>
-    <radialGradient id="body" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fff1d6"/><stop offset="1" stop-color="#f3c98c"/></radialGradient>
-  </defs>
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec9f5"/><stop offset="1" stop-color="#cfe9fb"/></linearGradient></defs>
   <rect width="512" height="512" fill="url(#sky)"/>
-  <ellipse cx="256" cy="470" rx="330" ry="90" fill="#5fbf55"/>
-  <!-- 旗 -->
-  <rect x="356" y="96" width="14" height="230" rx="7" fill="#5a3820"/>
-  <path d="M370 104 L470 132 L370 168 Z" fill="#ff7a2f" stroke="#3b2618" stroke-width="8" stroke-linejoin="round"/>
-  <!-- まるっこ -->
-  <ellipse cx="236" cy="424" rx="130" ry="22" fill="#2d6b2a" opacity=".35"/>
-  <circle cx="236" cy="300" r="132" fill="url(#body)" stroke="#3b2618" stroke-width="14"/>
-  <ellipse cx="196" cy="290" rx="16" ry="24" fill="#3b2618"/>
-  <ellipse cx="270" cy="290" rx="16" ry="24" fill="#3b2618"/>
-  <circle cx="190" cy="282" r="6" fill="#fff"/>
-  <circle cx="264" cy="282" r="6" fill="#fff"/>
-  <ellipse cx="162" cy="330" rx="20" ry="12" fill="#ff9e9e" opacity=".8"/>
-  <ellipse cx="306" cy="330" rx="20" ry="12" fill="#ff9e9e" opacity=".8"/>
-  <path d="M212 336 Q233 360 254 336" fill="none" stroke="#3b2618" stroke-width="10" stroke-linecap="round"/>
-  <!-- 手 -->
-  <circle cx="356" cy="320" r="26" fill="#fff1d6" stroke="#3b2618" stroke-width="12"/>
+  <rect y="392" width="512" height="120" fill="#8cc865"/>
+  <path d="M330 120 L420 70 L392 170 Z" fill="#c0464a" stroke="#26211c" stroke-width="10" stroke-linejoin="round"/>
+  <ellipse cx="250" cy="396" rx="150" ry="26" fill="#c0464a" stroke="#26211c" stroke-width="10"/>
+  <path d="M160 170 L186 110 L222 150 L256 96 L290 150 L326 110 L350 170 Z" fill="#f6d35b" stroke="#26211c" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="256" cy="140" r="12" fill="#e8463a"/>
+  <circle cx="256" cy="290" r="128" fill="#f6d35b" stroke="#26211c" stroke-width="14"/>
+  <path d="M190 262 L232 276" stroke="#26211c" stroke-width="12" stroke-linecap="round"/>
+  <path d="M322 262 L280 276" stroke="#26211c" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="214" cy="296" r="12" fill="#26211c"/><circle cx="298" cy="296" r="12" fill="#26211c"/>
+  <ellipse cx="186" cy="330" rx="22" ry="12" fill="#f4a3a8"/><ellipse cx="326" cy="330" rx="22" ry="12" fill="#f4a3a8"/>
+  <path d="M236 326 Q246 340 256 326 Q266 340 276 326" fill="none" stroke="#26211c" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="208" cy="432" rx="26" ry="14" fill="#f6d35b" stroke="#26211c" stroke-width="10"/>
+  <ellipse cx="304" cy="432" rx="26" ry="14" fill="#f6d35b" stroke="#26211c" stroke-width="10"/>
 </svg>

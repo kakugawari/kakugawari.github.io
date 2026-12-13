@@ -1,13 +1,13 @@
 {
-  "name": "まるっこ大合戦",
+  "name": "ゆけ！まるっこ大合戦",
   "short_name": "まるっこ",
-  "description": "まるい なかまを くり出して、カクカクした敵の城を落とす城攻めバトル",
+  "description": "お金をためて まるっこを出撃させ、てきの城をこわす 城攻めバトル",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#24160c",
-  "theme_color": "#8fd3ff",
+  "background_color": "#ffd23f",
+  "theme_color": "#ffd23f",
   "icons": [
     {
       "src": "icon-192.png",

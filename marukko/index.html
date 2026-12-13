@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#8fd3ff">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
@@ -13,102 +11,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>まるっこ大合戦</title>
-<meta name="claude:search" content="まるい なかまを くり出して、カクカクした敵の城を落とす横向きの城攻めバトルゲーム。左下のさいふでお金のたまり方を上げ、右下の砲をためて撃ち、下の出撃ボタンで兵を出す。10わくのへんせい、まるだまで回すガチャ(R・SR)、あか・くろ・そら・てつの敵の特性と、とくい・とめる・ふっとばし・クリティカルの能力、せかい1と2の16ステージ、ほしでのレベルアップがある。スマホの縦でも横でも遊べるオリジナルゲーム。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
+<meta name="claude:search" content="横スクロールの城攻めバトルゲーム。お金をためてまるっこたちを出撃させ、てきの城をこわす。ほうだい、ノックバック、ステージマップ、パワーアップ、ガチャつき。にゃんこ大戦争のような対戦型タワーディフェンス。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffd23f">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div id="app">
-  <div id="fieldWrap">
-    <canvas id="field"></canvas>
-    <div id="topbar">
-      <button class="ib" id="pauseBtn" aria-label="ていし"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#fff"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#fff"/></svg></button>
-      <button class="ib" id="speedBtn" aria-label="はやさ">×1</button>
-      <button class="ib" id="zoomBtn" aria-label="ぜんたい"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M13 13l4.5 4.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path id="zoomSign" d="M6 8.5h5" stroke="#fff" stroke-width="2"/></svg></button>
-      <div class="money"><i class="coin"></i><b id="money">0</b><small id="moneyMax">/600</small></div>
-    </div>
-    <canvas id="mini"></canvas>
-    <button class="corner" id="walletBtn" aria-label="さいふ"><span class="wi"></span><span class="lv" id="wTxt">Lv1</span><span class="wc" id="wCost">120</span></button>
-    <button class="corner" id="cannonBtn" aria-label="まるっこ砲"><span class="ct" id="cTxt">まるっこ砲</span><span class="cs" id="cSub">0%</span></button>
-    <div id="banner"></div><div id="hint">せんじょうを 左右に なぞると 見わたせるよ</div>
-  </div>
-  <div id="controls"><div id="units"></div><button id="pageBtn" aria-label="となりの れつ">⇅</button></div>
 
-  <div class="ov on" id="title">
-    <div class="logo"><span class="a">まるっこ</span><span class="b">大合戦</span></div>
-    <div class="tpanel">
-      <div class="cnt"><span><i class="star"></i><b id="tStars">0</b></span><span><i class="ball"></i><b id="tBalls">0</b></span></div>
-      <button class="btn go" id="goBtn">しゅつじん！</button>
-      <div class="tr"><button class="btn green" id="teamBtn">へんせい</button><button class="btn blue" id="shopBtn">きょうか</button></div>
-      <div class="tr"><button class="btn pink" id="gachaBtn">ガチャ</button><button class="btn sub" id="howBtn">あそびかた</button></div>
-      <div class="toggles"><button class="tg" id="sndT">こうかおん ON</button><button class="tg" id="bgmT">BGM ON</button></div>
-    </div>
-  </div>
+<section id="title" class="scr on">
+<h1><small>ゆけ！</small>まるっこ大合戦</h1>
+<canvas id="tcv"></canvas>
+<button class="go" id="bStart">はじめる</button>
+<p>タップでスタート</p>
+</section>
 
-  <div class="ov page" id="stages">
-    <div class="phead"><button class="ib" data-back aria-label="もどる"><svg viewBox="0 0 20 20"><path d="M12.5 3.5L6 10l6.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>ステージえらび</h2><button class="ib" id="stTeam" aria-label="へんせい" style="width:auto;padding:0 10px;font-size:14px">へんせい</button></div>
-    <div class="plist"><div class="tabs" id="wTabs"></div><div style="display:grid;gap:12px" id="stageList"></div></div>
-  </div>
-
-  <div class="ov page" id="team">
-    <div class="phead"><button class="ib" data-back aria-label="もどる"><svg viewBox="0 0 20 20"><path d="M12.5 3.5L6 10l6.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>へんせい</h2><button class="ib" id="teamGo" style="width:auto;padding:0 12px;background:#ff7a2f;font-size:15px">しゅつじん</button></div>
-    <div class="plist">
-      <div class="tbox"><div class="lbl"><span>つれていく なかま(10わく)</span><span>わくを おすと はずせるよ</span></div><div class="trow" id="tRow1"></div><div class="trow" id="tRow2"></div></div>
-      <p class="gnote">下の なかまを おすと 入れたり はずしたり できるよ</p>
-      <div class="olist" id="ownList"></div>
-    </div>
-  </div>
-
-  <div class="ov page" id="shop">
-    <div class="phead"><button class="ib" data-back aria-label="もどる"><svg viewBox="0 0 20 20"><path d="M12.5 3.5L6 10l6.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>きょうか</h2><span class="pill"><i class="star"></i><b class="sv">0</b></span></div>
-    <div class="plist" id="shopList"></div>
-  </div>
-
-  <div class="ov page" id="gacha">
-    <div class="phead"><button class="ib" data-back aria-label="もどる"><svg viewBox="0 0 20 20"><path d="M12.5 3.5L6 10l6.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>まるだまガチャ</h2><span class="pill"><i class="ball"></i><b class="bv">0</b></span></div>
-    <div class="plist">
-      <div class="gm" id="gm"><div class="dome" id="dome"></div><div class="body"><div class="knob"></div></div></div>
-      <button class="btn pink" id="spinBtn" style="font-size:22px">まわす <span style="font-size:15px">(まるだま 5こ)</span></button>
-      <button class="btn sub" id="buyBtn">ほし 600 → まるだま 5こ</button>
-      <p class="gnote">R か SR の なかまが 出るよ。おなじ なかまが 出たら レベルが 1 上がる！<br>まるだまは ステージを クリアすると もらえるよ。</p>
-      <div class="howto" style="border-style:solid"><b>出てくる なかま</b><div class="lineup" id="lineup" style="margin-top:6px"></div></div>
-    </div>
-  </div>
-
-  <div class="ov" id="cap">
-    <div class="capsule" id="capsule"><div class="t"></div><div class="b"></div></div>
-    <div class="captap" id="capTap">タップして あけよう！</div>
-    <div class="reveal" id="reveal"><div class="tag" id="rvTag">NEW!</div><canvas id="rvCv"></canvas><h3 id="rvName"></h3><div id="rvInfo" style="font-size:14px;font-weight:500"></div><div class="tr"><button class="btn pink" id="rvAgain">もう1回</button><button class="btn sub" id="rvOk">OK</button></div></div>
-  </div>
-
-  <div class="ov page" id="how">
-    <div class="phead"><button class="ib" data-back aria-label="もどる"><svg viewBox="0 0 20 20"><path d="M12.5 3.5L6 10l6.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>あそびかた</h2></div>
-    <div class="plist">
-      <div class="howto"><b>1. お金が たまる</b><br>右上の お金は 時間で ふえるよ。下の 出撃ボタンを おすと、お金を つかって なかまが 出るよ。</div>
-      <div class="howto"><b>2. てきの城を こわす</b><br>なかまは 左へ すすむよ。左はしの てきの城を こわしたら かち！ 右の みかたの城が こわされたら まけ。城の上の 数字が のこりの たいりょく。</div>
-      <div class="howto"><b>3. 左下の さいふ</b><br>お金が たまる はやさと 上限が 上がるよ。はじめに 1〜2回 つよくすると あとが らく。</div>
-      <div class="howto"><b>4. 右下の まるっこ砲</b><br>まわりの わが いっぱいに なったら おせる。光の なみで てきを まとめて ふっとばすよ。てつの てきにも よく きく！</div>
-      <div class="howto"><b>5. へんせい</b><br>つれていける なかまは 10たいまで。上の れつと 下の れつに 5たいずつ ならぶよ。よこもちの ときは ⇅ で れつを かえよう。</div>
-      <div class="howto"><b>6. てきの とくちょう</b><br><span class="tb aka">あか</span> <span class="tb kuro">くろ</span> <span class="tb tobu">そら</span> <span class="tb tetsu">てつ</span> の しるしが ある てきが いるよ。<span class="tb tetsu">てつ</span> の てきは かたくて、ふつうの こうげきは 1しか きかない。クリティカルか 砲で たおそう。</div>
-      <div class="howto"><b>7. なかまの のうりょく</b><br><b>とくい</b>: その しるしの てきに つよい(ダメージ 1.8ばい、うける ダメージ はんぶん)<br><b>とめる</b>: ときどき てきを こおらせて 止める<br><b>ふっとばす</b>: ときどき てきを うしろへ とばす<br><b>クリティカル</b>: ときどき 2ばいの ダメージ。てつも こわせる</div>
-      <div class="howto"><b>8. ガチャと きょうか</b><br>クリアで もらえる まるだまで ガチャを まわすと、R・SRの なかまが 出るよ。ほしで なかまや 城、砲を レベルアップしよう。</div>
-      <div class="build" id="buildNo"></div>
-    </div>
-  </div>
-
-  <div class="ov dim" id="pause">
-    <div class="card">
-      <h2>ていし中</h2>
-      <button class="btn" id="resumeBtn">つづける</button>
-      <div class="tr"><button class="btn sub" id="retryBtn">やりなおす</button><button class="btn sub" id="quitBtn">ステージへ</button></div>
-      <div class="toggles"><button class="tg" id="sndT2">こうかおん ON</button><button class="tg" id="bgmT2">BGM ON</button></div>
-    </div>
-  </div>
-
-  <div class="ov dim" id="result"><div class="card" id="resCard"></div></div>
+<section id="menu" class="scr">
+<div id="mhead"><h2 id="mtitle">にほんへん</h2><span class="pill" id="pXp">XP 0</span><span class="pill" id="pKp"><i class="kp"></i>0</span></div>
+<div id="view"></div>
+<div id="nav">
+<button data-v="map" class="on">たたかう</button>
+<button data-v="deck">へんせい</button>
+<button data-v="power">パワーUP</button>
+<button data-v="gacha">ガチャ</button>
 </div>
+</section>
+
+<section id="battle" class="scr">
+<div id="field">
+<canvas id="cv"></canvas>
+<canvas id="mini"></canvas>
+<div id="hud"><div><div id="money">0<small> / 500</small></div><div id="ehp">てきのしろ</div></div><div class="bt"><button id="bSnd">おと</button><button id="bSpd">×1</button><button id="bPause">||</button></div></div>
+<div class="ov" id="ovPause"><div class="card"><h3>ひとやすみ</h3><button id="bResume" style="background:var(--y)">つづける</button><button id="bRetry">やりなおす</button><button id="bQuit">にげる</button></div></div>
+<div class="ov" id="ovRes"><div class="card"><h3 id="rT">かち！</h3><p id="rP"></p><button id="bRes" style="background:var(--y)">マップへ</button></div></div>
+</div>
+<div id="panel">
+<button class="big" id="bWork"><span id="wTx">おさいふ Lv1</span></button>
+<div id="slots"></div>
+<button class="big" id="bCan"><i class="gg" id="cG"></i><span>ほうだい</span></button>
+</div>
+</section>
+
+<div id="gres"><div class="card"><div class="rare" id="gR"></div><img id="gI" alt=""><div style="font-size:22px;font-weight:900" id="gN"></div><p id="gM"></p><button id="gOk" style="background:var(--y)">OK</button></div></div>
 
 <script src="./app.js"></script>
 </body>
