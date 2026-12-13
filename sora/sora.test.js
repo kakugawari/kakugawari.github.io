@@ -175,6 +175,13 @@ t('アプリ: 読み込む絵・音・空のファイルがフォルダにある
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8') + fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   ['oto.js', 'sora.js', 'dock.webp'].forEach(f => { assert(html.includes(f), f); assert(fs.existsSync(path.join(__dirname, f)), f); });
 });
+t('アプリ: 根っこは 100vh で、全画面のものは fixed にしない (iPhone のホーム画面で下が欠けないように)', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert(/html,body\{[^}]*height:100vh/.test(css), 'html,body の高さ');
+  assert(!/position:fixed/.test(css), 'position:fixed が残っている');
+  assert(!/100dvh/.test(css), '100dvh が残っている');
+  assert(/#sky\{[^}]*height:100%/.test(css), '空のキャンバスは根っこいっぱい');
+});
 t('アプリ: アイコンの絵の並びに、使う名前がある', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8') + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const list = Function('return ' + /const ICONS=(\[[^\]]*\]);/.exec(html)[1])();

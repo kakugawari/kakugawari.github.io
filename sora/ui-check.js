@@ -20,6 +20,17 @@ module.exports = async function (page, t) {
   const dock = await page.locator('#dock').boundingBox();
   t.ok(dock && dock.y >= 0 && dock.y + dock.height <= vh + 1, `下の道具が画面の中に収まる (下端 ${dock && Math.round(dock.y + dock.height)} / ${vh})`);
 
+  // 見張り: 空のキャンバスが根っこの下まで届く (iPhone のホーム画面で、下に紺の帯が出た)
+  const fill = await page.evaluate(() => {
+    const r = document.getElementById('sky').getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, root: document.documentElement.getBoundingClientRect().height, vh: innerHeight,
+      fixed: [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed').map((e) => e.id || e.className) };
+  });
+  t.ok(fill.top <= 0 && Math.abs(fill.bottom - fill.root) < 1 && fill.root >= fill.vh, `空が画面の下まで描かれる (下端 ${Math.round(fill.bottom)} / 根っこ ${Math.round(fill.root)} / 画面 ${fill.vh})`);
+  t.ok(fill.fixed.length === 0, `fixed で置いた物がない (${fill.fixed.join(',') || 'なし'})`);
+  const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  t.ok(bg !== 'rgb(27, 35, 80)', `根っこの背景が空の地平線の色になる (${bg})`);
+
   // まっさらにしてから、雲をなぞる
   await page.evaluate(() => { const a = window.__app; a.sky.clear && a.sky.clear(); a.setBrush('cumulus'); });
   const before = await page.evaluate(() => JSON.stringify(window.__app.sky.exportDensity()));
