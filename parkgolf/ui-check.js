@@ -37,9 +37,13 @@ module.exports = async function (page, t) {
   const cb = await page.locator('#cupin').boundingBox();
   const vw = await page.evaluate(() => innerWidth);
   t.ok(shown && cb && cb.x >= 0 && cb.x + cb.width <= vw, `入ると画面の中に「カップイン！」が出る (${cb && Math.round(cb.x)}〜${cb && Math.round(cb.x + cb.width)}px)`);
-  await page.waitForTimeout(2600);
-  const card = await page.evaluate(() => ({ open: !document.getElementById('ov').hidden, txt: document.getElementById('card').textContent }));
-  t.ok(card.open && /ホール 1/.test(card.txt), 'カップインのあとに結果のウインドウが出る');
+  // 試験用のブラウザは描くのが遅く、1こまの時間に上限があるので、ゆっくり待つ
+  let card = { open: false };
+  for (let i = 0; i < 150 && !card.open; i++) {
+    await page.waitForTimeout(100);
+    card = await page.evaluate(() => ({ open: !document.getElementById('ov').hidden, txt: document.getElementById('card').textContent, phase: window.__app.S.phase }));
+  }
+  t.ok(card.open && /ホール 1/.test(card.txt), `カップインのあとに結果のウインドウが出る (${card.phase})`);
 
   // 記録は殻の置き場 (kakugawari:parkgolf) にしまう
   const kept = await page.evaluate(() => { window.__app.store.set('slope', true); return !!window.__app.shell && Object.keys(localStorage).some(k => /parkgolf/.test(k)); });
