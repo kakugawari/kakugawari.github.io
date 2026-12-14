@@ -1,0 +1,12 @@
+{
+  "id": "physics2d",
+  "name": "2D物理の道具箱",
+  "version": "1.0.0",
+  "about": "当たる・転がる・積む・倒れる。円・箱・多角形、摩擦・反発・回転、積み重ね、ねむり、ピン・ひも・指でつかむ",
+  "files": ["physics2d.js", "scenes.js"],
+  "load": ["physics2d.js"],
+  "globals": ["Physics2D"],
+  "from": "アーティファクト「2D物理の道具箱」 https://claude.ai/artifact/Rt7EbwA1rb8Mdkf1YgvdZh",
+  "use": "const w = new Physics2D.World(); w.add(Physics2D.box(0, 0, 1, 1)); w.step(1/60);  scenes.js は見本の舞台 (ビリヤード・ドミノ・積み木…)。使うときだけ <script> を足す (window.Scenes)",
+  "notes": "速くて薄い物はすり抜けることがある (hz を上げるか、物を厚くする)"
+}

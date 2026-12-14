@@ -1,0 +1,17 @@
+{
+  "id": "ugoki",
+  "name": "動きの道具箱",
+  "version": "1.0.0",
+  "about": "なめらかに動かす。イージング (ぽよん・はねる…)、数値と色のトゥイーン (await で待てる・行って戻る・くり返し)、ゲーム内の時間で待つ、画面ゆれ、数え上げ、ばね",
+  "files": [
+    "ugoki.js"
+  ],
+  "load": [
+    "ugoki.js"
+  ],
+  "globals": [
+    "Ugoki"
+  ],
+  "from": "このアプリ置き場で作った (2026-12-14)",
+  "use": "const U = Ugoki.create(); 毎コマ U.update(dt);  await U.to(obj, { x: 100 }, 0.4, { ease: 'outBack' });  const s = Ugoki.shake(); s.hit(10, 0.3)"
+}

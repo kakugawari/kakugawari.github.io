@@ -1,0 +1,18 @@
+{
+  "id": "tsubu",
+  "name": "つぶの道具箱",
+  "version": "1.0.0",
+  "about": "キラキラ・紙ふぶき・ヒット・コイン・けむり・花火・さくらを、1行で出す。上から降らせ続ける、数の上限つき",
+  "files": [
+    "tsubu.js"
+  ],
+  "load": [
+    "tsubu.js"
+  ],
+  "globals": [
+    "Tsubu"
+  ],
+  "from": "このアプリ置き場で作った (2026-12-14)",
+  "use": "const T = Tsubu.create(); T.burst(x, y, 'kamifubuki'); 毎コマ T.update(dt); T.draw(ctx);",
+  "notes": "kira と hanabi は重なると明るくなる合成。白い背景では { add: false } を渡す"
+}

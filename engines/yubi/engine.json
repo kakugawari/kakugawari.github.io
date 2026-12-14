@@ -1,0 +1,17 @@
+{
+  "id": "yubi",
+  "name": "指の道具箱",
+  "version": "1.0.0",
+  "about": "タップ・長押し・ドラッグ・スワイプ (向きと強さ) を見分ける。画面の十字キー (スティック) と押しっぱなしでくり返すボタン。iPhone の拡大・長押しメニューを止める",
+  "files": [
+    "yubi.js"
+  ],
+  "load": [
+    "yubi.js"
+  ],
+  "globals": [
+    "Yubi"
+  ],
+  "from": "このアプリ置き場で作った (2026-12-14)",
+  "use": "Yubi.attach(canvas, { tap(p) {}, swipe(s) { s.dir; s.power } });  Yubi.stick(el, { change(dir) {} });  Yubi.button(el, { press() {}, repeat: true })"
+}

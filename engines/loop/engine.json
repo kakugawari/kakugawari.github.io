@@ -1,0 +1,17 @@
+{
+  "id": "loop",
+  "name": "毎コマの道具箱",
+  "version": "1.0.0",
+  "about": "毎コマの時計。いつも同じ間隔で update を呼ぶ (速い端末でも遅い端末でも同じ速さ)、1コマ目の変な時間や裏に回ったときの止め方、ゲーム内の時間で待つ・くり返す、カクカクの計測",
+  "files": [
+    "loop.js"
+  ],
+  "load": [
+    "loop.js"
+  ],
+  "globals": [
+    "Loop"
+  ],
+  "from": "このアプリ置き場で作った (2026-12-14)",
+  "use": "const loop = Loop.create({ update(dt) {}, draw(alpha) {} }); loop.start();  loop.after(2, f) でゲーム内の 2 秒後。loop.stats.fps でカクカクを調べる"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "bamen",
+  "name": "場面と会話の道具箱",
+  "version": "1.0.0",
+  "about": "場面の切りかえ (暗くなって入れかわる・二度押しを捨てる・順番待ち)、1文字ずつ出す文字送り、会話窓と選択肢 (タップでも十字キーでも)",
+  "files": [
+    "bamen.js"
+  ],
+  "load": [
+    "bamen.js"
+  ],
+  "globals": [
+    "Bamen"
+  ],
+  "from": "このアプリ置き場で作った (2026-12-14)",
+  "use": "const B = Bamen.create(); B.add('title', {...}).go('title');  const talk = Bamen.talk(document.body); await talk.say('むらびと', 'ようこそ'); await talk.choose('どうする？', ['はなす', 'やめる'])"
+}

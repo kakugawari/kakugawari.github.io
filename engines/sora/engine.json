@@ -1,0 +1,11 @@
+{
+  "id": "sora",
+  "name": "空の道具箱",
+  "version": "1.0.0",
+  "about": "空と雲を GPU (WebGL1) で描く。雲の濃さの地図に筆で描く、光の透け・薄明光線・朝焼けから月夜まで",
+  "files": ["sora.js"],
+  "load": ["sora.js"],
+  "globals": ["Sora"],
+  "from": "そらスケッチ (https://kakugawari.github.io/sora/) のエンジン",
+  "use": "const sky = Sora.create(canvas); sky.setTime(0.88); requestAnimationFrame(function loop(t){ sky.frame(t); requestAnimationFrame(loop); });"
+}

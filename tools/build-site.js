@@ -9,12 +9,13 @@
  *   2. app.config.js の build: '__BUILD__' を版の番号 (Actions ではコミットの番号) に書き換える
  *      → キャッシュの名前が毎回変わるので、版を手で上げなくてよい
  *   3. オフライン用に先に取っておくファイルの一覧を precache.js に書く (手で並べなくてよい)
- *   4. 読み込んでいるのに無いファイル・名前の決まり違反があれば、止める (何も公開しない)
+ *   4. 読み込んでいるのに無いファイル・名前の決まり違反・共通エンジンの写しの欠けがあれば、止める (何も公開しない)
  * いちばん上には、アプリの一覧ページ (index.html と apps.json) を置く。
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const A = require('./apps.js');
+const E = require('./engines.js');
 
 // アプリのフォルダの中で、公開しない物
 const isExcluded = (name) =>
@@ -76,7 +77,9 @@ function checkApp(appDir, folderName) {
   for (const ref of localRefs(files.filter((f) => /\.(html|css|json)$/.test(f)), read)) {
     if (!files.includes(ref)) problems.push(ref + ' を読み込んでいるのに、無い');
   }
-  return { problems, files, app };
+  // 共通エンジンの写し (engines/<名前>/) に、足りないファイル・頼り先が無いか
+  for (const p of E.problemsIn(appDir, files)) problems.push(p);
+  return { problems, files, app, engineSkip: E.skipsIn(appDir, files) };
 }
 
 /** 1 つのアプリを out へ書き出す (checkApp が通っている前提) */
@@ -91,7 +94,7 @@ function writeApp(appDir, out, buildId, checked) {
   }
   const cfgPath = path.join(out, 'app.config.js');
   fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('__BUILD__', buildId));
-  const skip = ((app && app.skip) || []).map((s) => new RegExp(s));
+  const skip = ((app && app.skip) || []).concat(checked.engineSkip || []).map((s) => new RegExp(s));
   const precache = ['./'].concat(files.filter((f) => f !== 'sw.js' && !skip.some((re) => re.test(f))).map((f) => './' + f));
   fs.writeFileSync(path.join(out, 'precache.js'),
     '/* build-site.js が書いた。手で直さない */\nself.PRECACHE = ' + JSON.stringify(precache, null, 1) + ';\n');

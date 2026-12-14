@@ -4,6 +4,7 @@
  *   npm i --no-save playwright && npx playwright install chromium
  *   node tools/browser-check.js                 → 全部のアプリ
  *   node tools/browser-check.js gomoku kakizome → 名前を挙げたアプリだけ
+ *   node tools/browser-check.js engines         → 共通エンジンの確かめ (engines/check.html) だけ
  *
  * どのアプリにも同じ確認 (開く・帯の色・殻・記録・アイコン・更新・オフライン・エラー) をかけ、
  * そのあと、アプリのフォルダに ui-check.js があれば、それも流す。
@@ -231,6 +232,78 @@ async function testApp(browser, devices, app) {
   ok(errors.length === 0, errors.length ? '画面のエラー: ' + errors.join(' / ') : 'JS エラーなし');
 }
 
+/** 共通エンジンの原本を本物のブラウザで確かめる (engines/check.html が中で試し、ここでは指の操作をする) */
+async function testEngines(browser, devices) {
+  current = '共通エンジン';
+  console.log('\n\x1b[1m■ 共通エンジン (engines/check.html)\x1b[0m');
+  const ctx = await browser.newContext({ ...phoneDevice(devices) });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(ORIGIN + '/engines/check.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__engineResults, null, { timeout: 30000 }).catch(() => {});
+  const results = (await page.evaluate(() => window.__engineResults)) || [];
+  ok(results.length > 0, '確かめのページが最後まで動く');
+  let last = '';
+  for (const r of results) {
+    if (r.id !== last) { section(r.id); last = r.id; }
+    ok(r.ok, r.msg);
+  }
+
+  section('yubi (本物の指)');
+  const box = await page.locator('#stage').boundingBox();
+  await page.touchscreen.tap(box.x + 60, box.y + 60);
+  await page.waitForTimeout(150);
+  // はじく: マウスで速く動かす (Pointer Events は指でもマウスでも同じ)
+  await page.mouse.move(box.x + 50, box.y + 130);
+  await page.mouse.down();
+  for (let i = 1; i <= 4; i++) await page.mouse.move(box.x + 50 + i * 60, box.y + 130);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  // 長押し
+  await page.mouse.move(box.x + 200, box.y + 60);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const got = await page.evaluate(() => window.__yubiGot.slice());
+  ok(got.includes('tap'), `タップが分かる (${got.join(', ')})`);
+  ok(got.includes('swipe:right'), '右にはじいたのが分かる');
+  ok(got.includes('long'), '長押しが分かる');
+  // 外へ出ても離したことが分かる (setPointerCapture)
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + box.height + 200);
+  await page.mouse.up();
+  const after = await page.evaluate(() => window.__yubiGot.slice());
+  ok(after.length > got.length, '指が外へ出てから離しても、離したことが届く');
+  const st = await page.locator('#stick').boundingBox();
+  await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(st.x + st.width / 2, st.y + 2, { steps: 4 });
+  await page.waitForTimeout(50);
+  await page.mouse.up();
+  const dirs = await page.evaluate(() => window.__stickDir.slice());
+  ok(dirs.includes('up') && dirs[dirs.length - 1] === null, `十字キー: 上に倒して離すと戻る (${dirs.join(', ')})`);
+  const bt = await page.locator('#btn').boundingBox();
+  await page.mouse.move(bt.x + bt.width / 2, bt.y + bt.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(800);
+  await page.mouse.up();
+  const presses = await page.evaluate(() => window.__btnCount);
+  ok(presses >= 3, `押しっぱなしでくり返す (${presses} 回)`);
+
+  section('bamen (本物のタップで選ぶ)');
+  await page.waitForTimeout(200);
+  await page.locator('.bamen-choices button').nth(1).tap();
+  const picked = await page.evaluate(() => Promise.race([window.__choice, new Promise((r) => setTimeout(() => r('とどかない'), 500))]));
+  ok(picked === 1, `選択肢をタップすると番号が返る (${picked})`);
+
+  section('エラー');
+  ok(errors.length === 0, errors.length ? '画面のエラー: ' + errors.join(' / ') : 'JS エラーなし');
+  await ctx.close();
+}
+
 async function testHome(browser, devices) {
   current = '一覧ページ';
   console.log('\n\x1b[1m■ 一覧ページ (いちばん上)\x1b[0m');
@@ -257,8 +330,10 @@ async function run() {
     process.exit(1);
   }
   const all = A.listApps();
-  const wanted = process.argv.slice(2).filter(Boolean);
-  const apps = wanted.length ? all.filter((a) => wanted.includes(a.id)) : all;
+  const args = process.argv.slice(2).filter(Boolean);
+  const engines = !args.length || args.includes('engines');
+  const wanted = args.filter((w) => w !== 'engines');
+  const apps = wanted.length ? all.filter((a) => wanted.includes(a.id)) : (args.length ? [] : all);
   const unknown = wanted.filter((w) => !all.some((a) => a.id === w));
   if (unknown.length) { console.error('そんなアプリは無い: ' + unknown.join(', ')); process.exit(2); }
 
@@ -267,6 +342,7 @@ async function run() {
   const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
   try {
     await testHome(browser, devices);
+    if (engines) await testEngines(browser, devices);
     for (const app of apps) await testApp(browser, devices, app);
     if (!apps.length) skip('試すアプリが無い');
   } finally {
