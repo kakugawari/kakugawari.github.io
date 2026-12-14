@@ -51,6 +51,7 @@ button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .row .tx b{font-size:16px}
 .row button{flex:none;font-size:14px;padding:6px 10px;background:var(--y)}
 .info{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;font-size:14px;margin:12px 0}
+.mode{display:flex;gap:8px;margin-bottom:4px}.mode button{flex:1;font-size:16px;padding:8px}.mode button.on{background:var(--r);color:#fff}.stg.hd .no{background:#a24de0;color:#fff}
 
 #gacha{text-align:center}
 .mach{width:200px;height:250px;margin:6px auto 16px;position:relative}
