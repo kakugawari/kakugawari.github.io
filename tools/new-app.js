@@ -1,14 +1,16 @@
 /*
  * new-app.js — 新しいアプリのフォルダを作る。殻 (shell/) を写して、名前を付け替える。
  *
- *   node tools/new-app.js <フォルダ名> <名前> [短い名前] [色]
- *   例: node tools/new-app.js kakizome 書き初め かきぞめ #1b1b1b
+ *   node tools/new-app.js <フォルダ名> <名前> [短い名前] [色] [--engines エンジン,エンジン]
+ *   例: node tools/new-app.js kakizome 書き初め かきぞめ #1b1b1b --engines oto,yubi
  *
  *   フォルダ名  英小文字。公開先 https://kakugawari.github.io/<フォルダ名>/ と、記録の置き場の名前になる。
  *              kakugawari の既存リポジトリと同じ名前は使えない (tools/taken-names.json)
  *   名前        画面・ホーム画面に出す名前
  *   短い名前    ホーム画面のアイコンの下に出る名前 (長いと切れる。6 字くらいまで)
  *   色          画面のいちばん上の色 (#から始まる 6 けた)
+ *   --engines   共通エンジン (engines/) のうち入れる物。一覧は  node tools/engines.js
+ *              あとから足すときは  node tools/engines.js add <フォルダ名> <エンジン…>
  *
  * 作ったら: <フォルダ名>/icon.svg を描き替えて
  *   node tools/make-icon.js <フォルダ名>
@@ -16,6 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const A = require('./apps.js');
+const E = require('./engines.js');
 
 function copyDir(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
@@ -64,25 +67,45 @@ function create(root, opts) {
   if (problem) throw new Error(problem);
   const dir = path.join(root, opts.id);
   if (fs.existsSync(dir)) throw new Error(opts.id + '/ はもうある');
+  const engines = (opts.engines || []).filter(Boolean);
+  if (engines.length) E.order(E.listEngines(root), engines); // 知らない名前なら、フォルダを作る前に止める
   copyDir(path.join(root, 'shell'), dir);
   const r = rename(dir, opts);
+  if (engines.length) r.engines = E.add(root, opts.id, engines).added;
+  const engLines = (r.engines || []).map((id) => {
+    const m = E.listEngines(root).find((e) => e.id === id).meta;
+    return '- `' + id + '` ' + m.name + ' (' + m.version + ') … window.' + m.globals.join(', window.');
+  });
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'),
     '# ' + opts.name + ' (' + opts.id + ')\n\n' +
     '公開先: https://kakugawari.github.io/' + opts.id + '/\n\n' +
     '置き場ぜんたいの作り方と落とし穴は、いちばん上の CLAUDE.md。ここにはこのアプリのことだけ書く。\n\n' +
-    '## 何のアプリか\n\n(書く)\n\n## 決めごと\n\n(使う人と決めたことを、決めた日といっしょに書く)\n');
+    '## 何のアプリか\n\n(書く)\n\n' +
+    (engLines.length ? '## 入れた共通エンジン\n\n' + engLines.join('\n') + '\n\n写しは engines/ の下。原本の新しい版に入れ替えるときは  node tools/engines.js update ' + opts.id + '\n\n' : '') +
+    '## 決めごと\n\n(使う人と決めたことを、決めた日といっしょに書く)\n');
   return Object.assign(r, { dir });
 }
 
 if (require.main === module) {
-  const [id, name, short, color] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  let engines = [];
+  for (let i = 0; i < args.length; i++) {
+    const m = /^--engines?(?:=(.*))?$/.exec(args[i]);
+    if (!m) continue;
+    const v = m[1] !== undefined ? m[1] : args[i + 1];
+    args.splice(i, m[1] !== undefined ? 1 : 2);
+    engines = engines.concat(String(v || '').split(',').map((x) => x.trim()).filter(Boolean));
+    i--;
+  }
+  const [id, name, short, color] = args;
   try {
-    const r = create(A.ROOT, { id, name, short, color });
+    const r = create(A.ROOT, { id, name, short, color, engines });
     console.log(`作った: ${id}/ (${r.name}${r.color ? '、色 ' + r.color : ''})`);
+    if (r.engines) console.log(`エンジン: ${r.engines.join(', ')}  (${id}/engines/ に写した)`);
     console.log(`公開先: https://kakugawari.github.io/${id}/`);
     console.log(`つぎ: ${id}/icon.svg を描き替えて  node tools/make-icon.js ${id}`);
   } catch (e) {
-    console.error('使い方: node tools/new-app.js <フォルダ名> <名前> [短い名前] [色]\n  ' + e.message);
+    console.error('使い方: node tools/new-app.js <フォルダ名> <名前> [短い名前] [色] [--engines エンジン,エンジン]\n  ' + e.message);
     process.exit(2);
   }
 }

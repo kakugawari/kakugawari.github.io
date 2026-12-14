@@ -1,0 +1,17 @@
+{
+  "id": "gamen",
+  "name": "画面の道具箱",
+  "version": "1.0.0",
+  "about": "キャンバスをくっきり・画面いっぱいに合わせる (高精細の上限つき)。仮の大きさで描いて拡大、重ね用の下書き面、ふち付き文字、ノッチの余白、縦横の向き",
+  "files": [
+    "gamen.js"
+  ],
+  "load": [
+    "gamen.js"
+  ],
+  "globals": [
+    "Gamen"
+  ],
+  "from": "このアプリ置き場で作った (2026-12-14)",
+  "use": "const g = Gamen.fit(canvas, { onResize(w, h) {} });  g.ctx で描く。Gamen.text(ctx, 'スコア', x, y, { size: 24, stroke: '#000' }) はふちが文字の下になる"
+}

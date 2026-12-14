@@ -7,6 +7,7 @@
 #
 # ブラウザのテストは「変わったアプリ」だけで流す (tools/changed-apps.js)。
 # 殻 (shell/)・道具 (tools/)・このファイルが変わったときは全部のアプリで流す。
+# 共通エンジンの原本 (engines/) が変わったときは、engines/check.html の確かめを流す。
 name: test-and-publish
 
 on:
@@ -49,7 +50,7 @@ jobs:
           APPS="$(node tools/changed-apps.js "$BASE")"
           echo "変わったアプリ: ${APPS:-なし}"
           echo "apps=$APPS" >> "$GITHUB_OUTPUT"
-      - name: ブラウザで動かすテスト (変わったアプリだけ)
+      - name: ブラウザで動かすテスト (変わったアプリと共通エンジンだけ)
         if: steps.changed.outputs.apps != ''
         run: |
           npm i --no-save playwright

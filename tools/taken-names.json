@@ -3,6 +3,7 @@
  "reserved": [
   "shell",
   "tools",
+  "engines",
   "node_modules",
   "assets",
   "apps",

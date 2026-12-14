@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>共通エンジンの確かめ</title>
+<!--
+  tools/browser-check.js が開くページ (公開はしない)。手元でも  npm start → http://localhost:8080/engines/check.html
+  engines/ の原本を全部読み込み、本物のブラウザでしか分からないことを確かめて window.__engineResults に書く。
+-->
+<style>
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #f6f3ec; color: #222; }
+  main { padding: 12px; }
+  #stage { position: relative; width: 100%; height: 260px; background: #222; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #pad { display: flex; gap: 12px; margin: 10px 0; }
+  #stick { width: 120px; height: 120px; border-radius: 50%; background: #ddd; position: relative; }
+  #btn { width: 80px; height: 80px; border-radius: 50%; background: #e66; }
+  li.ng { color: #c00; font-weight: bold; }
+  #talk-host { position: relative; height: 220px; background: #335; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>共通エンジンの確かめ</h1>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="pad"><div id="stick"></div><div id="btn"></div></div>
+  <div id="talk-host"></div>
+  <ol id="out"></ol>
+</main>
+<script>
+(async function () {
+  const results = [];
+  const out = document.getElementById('out');
+  const ok = (id, cond, msg) => {
+    results.push({ id, ok: !!cond, msg });
+    const li = document.createElement('li');
+    li.textContent = (cond ? '○ ' : '× ') + id + ': ' + msg;
+    if (!cond) li.className = 'ng';
+    out.appendChild(li);
+  };
+  const frames = (n) => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // engine.json の load を、頼り先から順に読み込む
+  const ids = ['oto', 'physics2d', 'shogi', 'sora', 'loop', 'gamen', 'yubi', 'ugoki', 'tsubu', 'dot', 'bamen'];
+  for (const id of ids) {
+    try {
+      const meta = await fetch('./' + id + '/engine.json').then((r) => r.json());
+      for (const f of meta.load) {
+        await new Promise((res, rej) => { const s = document.createElement('script'); s.src = './' + id + '/' + f; s.onload = res; s.onerror = () => rej(new Error(f + ' が読めない')); document.body.appendChild(s); });
+      }
+      ok(id, meta.globals.every((g) => window[g]), '読み込めて window.' + meta.globals.join(', window.') + ' がある');
+    } catch (e) { ok(id, false, e.message); }
+  }
+
+  const step = async (id, f) => { try { await f(); } catch (e) { ok(id, false, '止まった: ' + e.message); } };
+
+  await step('loop', async () => {
+    let n = 0, drawn = 0;
+    const L = Loop.create({ update() { n++; }, draw() { drawn++; } });
+    L.start();
+    await sleep(500);
+    L.stop();
+    ok('loop', n >= 20 && n <= 40, '0.5 秒で update が ' + n + ' 回 (30 前後)');
+    ok('loop', drawn > 5 && L.stats.fps > 0, 'draw が ' + drawn + ' 回、fps ' + Math.round(L.stats.fps));
+  });
+
+  let G;
+  await step('gamen', async () => {
+    G = Gamen.fit(document.getElementById('cv'));
+    const c = document.getElementById('cv');
+    const want = Math.round(c.clientWidth * Math.min(devicePixelRatio || 1, 2));
+    ok('gamen', Math.abs(c.width - want) <= 1, 'くっきり: 描く面 ' + c.width + ' = 見た目 ' + c.clientWidth + ' × ' + G.ratio);
+    G.clear('#222');
+    Gamen.text(G.ctx, 'スコア 123', 20, 40, { size: 24, fill: '#fff', stroke: '#000' });
+    const d = G.ctx.getImageData(0, 0, Math.round(200 * G.ratio), Math.round(60 * G.ratio)).data;
+    let white = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] > 240) white++;
+    ok('gamen', white > 50, 'ふち付き文字が描ける (白い点 ' + white + ')');
+  });
+
+  await step('yubi', async () => {
+    const got = [];
+    window.__yubiGot = got;
+    window.__yubi = Yubi.attach(document.getElementById('stage'), {
+      tap: (p) => got.push('tap'), swipe: (s) => got.push('swipe:' + s.dir), longPress: () => got.push('long')
+    });
+    const st = getComputedStyle(document.getElementById('stage'));
+    ok('yubi', st.touchAction === 'none', 'なぞっても画面が動かない (touch-action: none)');
+    window.__stickDir = [];
+    Yubi.stick(document.getElementById('stick'), { change: (d) => window.__stickDir.push(d) });
+    window.__btnCount = 0;
+    Yubi.button(document.getElementById('btn'), { press: () => window.__btnCount++, repeat: true });
+    // 本物の指の操作は browser-check.js が playwright でする
+  });
+
+  await step('ugoki', async () => {
+    const U = Ugoki.create();
+    const o = { x: 0, c: '#000000' };
+    let run = true;
+    let last = performance.now();
+    (function f(t) { if (!run) return; U.update((t - last) / 1000); last = t; requestAnimationFrame(f); })(last);
+    const t0 = performance.now();
+    const done = await U.to(o, { x: 100, c: '#ffffff' }, 0.3, { ease: 'outBack' });
+    const took = performance.now() - t0;
+    run = false;
+    ok('ugoki', done === true && o.x === 100 && o.c === '#ffffff', 'await で終わりを待てる (x ' + o.x + ', 色 ' + o.c + ')');
+    ok('ugoki', took > 200 && took < 900, '0.3 秒の動きが ' + Math.round(took) + 'ms');
+  });
+
+  await step('tsubu', async () => {
+    const T = Tsubu.create();
+    for (const k of Object.keys(Tsubu.presets)) T.burst(G.w / 2, G.h / 2, k);
+    for (let i = 0; i < 6; i++) T.update(1 / 60);
+    G.clear('#000');
+    T.draw(G.ctx);
+    const d = G.ctx.getImageData(0, 0, G.canvas ? G.canvas.width : document.getElementById('cv').width, document.getElementById('cv').height).data;
+    let lit = 0; for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] > 120) lit++;
+    ok('tsubu', T.count > 50 && lit > 30, 'つぶ ' + T.count + ' こ、光った点 ' + lit);
+  });
+
+  await step('dot', async () => {
+    const sp = Dot.parse(['ab', 'ba'], { a: '#ff0000', b: '#0000ff' });
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const x = c.getContext('2d');
+    Dot.draw(x, sp, 0, 0, { scale: 20 });
+    const px = (X, Y) => Array.from(x.getImageData(X, Y, 1, 1).data).join(',');
+    ok('dot', px(19, 10) === '255,0,0,255' && px(20, 10) === '0,0,255,255', 'にじまずに拡大できる (境目 ' + px(19, 10) + ' | ' + px(20, 10) + ')');
+    Dot.draw(x, sp, 0, 0, { scale: 20, flip: true });
+    ok('dot', px(5, 5) === '0,0,255,255', '左右反転しても同じ場所に出る');
+    // 白い背景つきの絵 (偽の透明) をぬく
+    const w = document.createElement('canvas'); w.width = w.height = 16;
+    const wx = w.getContext('2d'); wx.fillStyle = '#fff'; wx.fillRect(0, 0, 16, 16); wx.fillStyle = '#0a0'; wx.fillRect(5, 5, 6, 6);
+    const id = wx.getImageData(0, 0, 16, 16);
+    const chk = Dot.checkBackground(id);
+    const n = Dot.removeBackground(id);
+    ok('dot', !chk.ok && n === 220 && id.data[3] === 0, '白い背景を見つけて透明にできる (' + n + ' マス)');
+  });
+
+  await step('bamen', async () => {
+    const talk = Bamen.talk(document.getElementById('talk-host'), { speed: 200 });
+    window.__talk = talk;
+    const p = talk.say('むらびと', 'ようこそ。');
+    await sleep(300);
+    const box = document.querySelector('.bamen-box');
+    ok('bamen', document.querySelector('.bamen-text').textContent === 'ようこそ。' && document.querySelector('.bamen-name').textContent === 'むらびと', '会話窓に名前と文が出る');
+    box.click();
+    ok('bamen', await Promise.race([p.then(() => true), sleep(500).then(() => false)]), 'タップで次へ進む');
+    window.__choice = talk.choose('どうする？', ['はなす', 'しらべる', 'やめる']);
+    const B = Bamen.create({ fade: 0.05 });
+    const seen = [];
+    B.add('a', { enter: () => seen.push('a') }).add('b', { enter: () => seen.push('b') });
+    B.go('a'); B.go('b');
+    for (let i = 0; i < 10; i++) { B.update(0.02); B.draw(G.ctx, G.w, G.h); }
+    ok('bamen', B.name === 'b' && seen.join() === 'a,b', '場面が切りかわる');
+  });
+
+  await step('physics2d', async () => {
+    const P = Physics2D;
+    const w = new P.World();
+    w.add(P.box(0, 5, 20, 1, { type: 'static' }));
+    const ball = w.add(P.circle(0, 0, 0.5));
+    for (let i = 0; i < 180; i++) w.step(1 / 60);
+    ok('physics2d', Number.isFinite(ball.y) && Math.abs(ball.y) > 0.5 && Math.abs(ball.y) < 6, '玉が落ちて床で止まる (y ' + ball.y.toFixed(2) + ')');
+  });
+
+  await step('shogi', async () => {
+    ShogiKit.setPos(ShogiKit.START);
+    ok('shogi', ShogiKit.core.perft(1) === 30, '平手の指し手が 30 とおり');
+  });
+
+  await step('oto', async () => {
+    ok('oto', typeof Oto.create === 'function' && Object.keys(Oto.INST || {}).length >= 40, '楽器 ' + Object.keys(Oto.INST || {}).length + ' こ');
+  });
+
+  await step('sora', async () => {
+    ok('sora', typeof Sora.palette === 'function' && Sora.palette(0.5, 0, 0, 0).zen.length === 3, '空の色が出せる');
+    const gl = document.createElement('canvas').getContext('webgl');
+    ok('sora', true, gl ? 'WebGL が使える' : 'WebGL が無いブラウザ (描画は試さない)');
+  });
+
+  window.__engineResults = results;
+  document.title = '確かめ済み';
+})();
+</script>
+</body>
+</html>

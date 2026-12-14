@@ -25,7 +25,8 @@
    - 使う人の物でない (共有された) アーティファクトは要約しか返らない。
      そのときは「コードをコピーして貼ってもらう」か「ファイルをアップロードしてもらう」
 3. **フォルダ名を決めて、フォルダを作る。**
-   `node tools/new-app.js <フォルダ名> <名前> [短い名前] [色]`
+   `node tools/new-app.js <フォルダ名> <名前> [短い名前] [色] [--engines 名前,名前]`
+   - 使う共通エンジンがあれば `--engines` で選ぶ (下の「共通エンジン」)
    - フォルダ名は英小文字・数字・`-`・`_` だけ。公開先の住所になるので、短く、読める名前
    - **kakugawari の既存リポジトリと同じ名前は使えない** (公開先がぶつかる)。
      道具が `tools/taken-names.json` を見て断る。新しくリポジトリが増えたら、その名前を足す
@@ -120,12 +121,55 @@ Shell.unlocks(store).open('boushi');                  // 一度開いたら閉�
 - 読み込んでいるのに無いファイル・フォルダ名と `id` のずれ・既存リポジトリと同じ名前があると、
   `build-site.js` が止める (**どのアプリも公開しない**)。プルリクエストの時点で落ちる
 
+## 共通エンジン (engines/。アプリが選んで写す)
+
+原本は `engines/<名前>/`。殻と同じく **アプリは写しを持つ** (`<フォルダ名>/engines/<名前>/`)。
+原本を直しても、もう入っているアプリは古い版のまま動く (ほかのアプリをこわさない・キャッシュも混ざらない)。
+新しい版に入れ替えるかは、アプリごとに `update` で決める。`engines/` は公開しない (アプリのフォルダ名にも使えない)。
+
+| 名前 | window | 何をするか |
+| --- | --- | --- |
+| `loop` | `Loop` | 毎コマの時計。いつも同じ間隔で update (速い・遅い端末で速さが変わらない)、1コマ目の変な時間・裏に回ったときの止め方、ゲーム内の時間で待つ |
+| `gamen` | `Gamen` | キャンバスをくっきり・画面いっぱいに (高精細は 2 倍まで)、仮の大きさで描いて拡大、重ね用の下書き面、ふち付き文字、ノッチの余白 |
+| `yubi` | `Yubi` | タップ・長押し・ドラッグ・スワイプ (向きと強さ)、画面の十字キー、押しっぱなしでくり返すボタン、iPhone の拡大・長押しメニュー止め |
+| `ugoki` | `Ugoki` | イージング、数値と色のトゥイーン (await で待てる)、画面ゆれ、数え上げ、ばね |
+| `tsubu` | `Tsubu` | キラキラ・紙ふぶき・ヒット・コイン・けむり・花火・さくらを 1 行で |
+| `dot` | `Dot` | 文字で描くドット絵、にじまない拡大、絵の切り分けとコマ送り、色替え、偽の透明 (白・市松) のぬき方、レトロな色に |
+| `bamen` | `Bamen` | 場面の切りかえ (暗転・二度押しを捨てる)、文字送り、会話窓と選択肢 |
+| `oto` | `Oto` | 音声ファイルなしで鳴らす楽器・効果音・曲 (アーティファクト「音の道具箱」から) |
+| `physics2d` | `Physics2D` | 2D の物理 (アーティファクト「2D物理の道具箱」から) |
+| `shogi` | `Shogi` ほか | 将棋の決まり・詰検査・棋譜・局面図・感想戦 (アーティファクト「将棋の道具箱」から。やねうら王と水匠5 は入れていない) |
+| `sora` | `Sora` | WebGL の空と雲 (そらスケッチから) |
+
+```bash
+node tools/engines.js                          # 一覧 (説明と使い方は engines/<名前>/engine.json の use)
+node tools/new-app.js <フォルダ名> <名前> --engines loop,yubi,tsubu   # 作るときに選ぶ
+node tools/engines.js add <フォルダ名> ugoki dot    # あとから足す (頼り先 needs も一緒に入る)
+node tools/engines.js remove <フォルダ名> dot       # 外す (ほかのエンジンが頼っていれば止める)
+node tools/engines.js update <フォルダ名> [名前]    # 原本の今の版に入れ替える
+node tools/engines.js check                     # どのアプリが、原本と違う (古い) 写しを持っているか
+```
+
+- `<script>` は道具が `index.html` の印 (`<!-- エンジン … -->` 〜 `<!-- /エンジン -->`) の間に書く。
+  殻 (`shell.js`・`pwa.js`) の後、アプリの `core.js` / `app.js` の前。**印の間は手で直さない**
+- 写しのファイルが欠けている・頼り先が入っていないと、`build-site.js` が止める。オフライン用の一覧には写しも入る。
+  大きすぎて先に取っておかない物は、エンジンの `engine.json` の `skip` に正規表現で書く
+- **アーティファクトを取り込むとき**、中にエンジンのコピー (音の道具箱の `Oto` など) が埋めこまれていたら、
+  その部分を消して `engines.js add` で入れる方がよい (直すときに 1 か所で済む)。動きが変わらないか必ず確かめる
+- **エンジンを直す・作るとき:** 原本の `engines/<名前>/` にテスト (`*.test.js`、`npm test` で流れる) を必ず書き、
+  `engine.json` の `version` を上げる (JS の中の `VERSION` もそろえる)。
+  本物のブラウザでしか分からないこと (指・描いた点の色・時間) は `engines/check.html` に足す。
+  `node tools/browser-check.js engines` で流れる (Actions では engines/ が変わったときに流れる)
+- 新しいエンジンは、2 つ目のアプリで同じ物が要るようになってから作る。1 つのアプリでしか使わない物はアプリの中に置く
+- 記録の保存・お金・ガチャ・称号は殻の `shell.js` にある (エンジンにはしない)
+
 ## 動かす・試す
 
 ```bash
 npm start                                   # http://localhost:8080/ で一覧、/<フォルダ名>/ で各アプリ
 npm test                                    # ロジックのテスト (node だけで動く。速い。全アプリぶん)
 node tools/browser-check.js <フォルダ名>     # ブラウザで動かすテスト (要 npm i --no-save playwright)
+node tools/browser-check.js engines          # 共通エンジンをブラウザで確かめる
 npm run build                               # 公開用の _site を作る (Actions と同じ)
 ```
 
@@ -138,16 +182,20 @@ Actions では、変わったアプリだけで流す (殻・道具・Actions �
 ```
 index.html / favicon.svg      アプリの一覧 (apps.json を読む。サービスワーカーは置かない)
 shell/                        殻の原本。new-app.js がこれを写す (公開はしない)
+engines/<名前>/               共通エンジンの原本と、そのテスト (公開はしない)
+engines/check.html            エンジンを本物のブラウザで確かめるページ (browser-check.js が開く)
 <フォルダ名>/                  アプリ 1 つ
   index.html / styles.css / app.js   画面と操作
   core.js / core.test.js             ロジックとそのテスト (DOM を触らない)
   app.config.js / manifest.json      名札
   shell.js / pwa.js / sw.js          殻の写し
+  engines/<名前>/                    入れた共通エンジンの写し (engines.js が書く)
   icon.svg / apple-touch-icon.png / icon-192.png / icon-512.png
   ui-check.js                        ブラウザでの、このアプリの操作の確認 (公開はしない)
   CLAUDE.md                          このアプリのこと (公開はしない)
 tools/
-  new-app.js                  新しいアプリのフォルダを作る
+  new-app.js                  新しいアプリのフォルダを作る (--engines でエンジンも選ぶ)
+  engines.js                  共通エンジンを、アプリに足す・外す・入れ替える・比べる
   import-artifact.js          アーティファクト (1 枚の HTML) をフォルダの形に分ける
   make-icon.js                icon.svg から PNG のアイコンを作る
   build-site.js               公開用の _site を作る (アプリごとに版の番号とオフライン用の一覧を入れる)
@@ -155,7 +203,7 @@ tools/
   changed-apps.js             変わったアプリを調べる (Actions が使う)
   serve.js                    開発用サーバー
   apps.js / taken-names.json  アプリの一覧と、使えないフォルダ名
-  shell.test.js / import-artifact.test.js   道具と殻のテスト
+  shell.test.js / import-artifact.test.js / engines.test.js   道具と殻とエンジンのテスト
 .github/workflows/pages.yml   main に入ったらテストして全部を GitHub Pages に公開する
 ```
 
