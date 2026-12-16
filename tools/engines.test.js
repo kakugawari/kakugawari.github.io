@@ -146,8 +146,13 @@ test('engine.json の skip は、オフライン用の一覧から外す (大き
   assert.ok(r.precache.includes('./engines/shogi/core.js'));
 });
 
-test('いまの置き場のアプリはエンジンを持たない (このたびは何も入れ替えていない)', () => {
-  for (const a of A.listApps(A.ROOT)) assert.deepEqual(E.installed(a.dir), [], a.id);
+test('置き場のアプリが持つエンジンの写しは、原本にあるエンジンで、ファイルも欠けていない', () => {
+  // はじめはどのアプリもエンジンを持っていなかった。なみおと (oto) が最初の 1 つ
+  for (const r of E.check(A.ROOT)) assert.ok(r.now, r.app + ' の ' + r.id + ' は原本 (engines/) に無い');
+  for (const a of A.listApps(A.ROOT)) {
+    const files = E.installed(a.dir).flatMap((h) => h.meta.files.concat('engine.json').filter((f) => fs.existsSync(path.join(a.dir, 'engines', h.id, f))).map((f) => 'engines/' + h.id + '/' + f));
+    assert.deepEqual(E.problemsIn(a.dir, files), [], a.id);
+  }
 });
 
 test('原本 (engines/) が変わったら、ブラウザのエンジンの確かめを流す。アプリは試し直さない', () => {
