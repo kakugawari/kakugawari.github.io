@@ -133,7 +133,7 @@ function buildAll(outDir, buildId, root) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   apps.forEach((a, i) => writeApp(a.dir, path.join(out, a.id), id, checks[i]));
-  for (const f of ['index.html', 'favicon.svg']) {
+  for (const f of ['index.html', 'favicon.svg', 'apple-touch-icon.png']) {
     if (fs.existsSync(path.join(base, f))) fs.copyFileSync(path.join(base, f), path.join(out, f));
   }
   fs.writeFileSync(path.join(out, 'apps.json'), JSON.stringify(A.appsJson(base), null, 1) + '\n');

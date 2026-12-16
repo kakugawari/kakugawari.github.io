@@ -388,6 +388,24 @@ test('公開用のフォルダ: 大きなファイルを skip でオフライン
   assert.ok(fs.existsSync(path.join(r.out, 'nn.wasm')), '公開はする');
 });
 
+test('一覧ページ「ひなアプリ」: 名前・ホーム画面用アイコン・ダークモードでも明るい地', () => {
+  const html = fs.readFileSync(path.join(A.ROOT, 'index.html'), 'utf8');
+  assert.match(html, /<title>ひなアプリ<\/title>/);
+  assert.match(html, /<h1>ひなアプリ<\/h1>/);
+  assert.match(html, /<meta name="apple-mobile-web-app-title" content="ひなアプリ">/);
+  assert.match(html, /<link rel="apple-touch-icon" href="\.\/apple-touch-icon\.png">/);
+  assert.ok(!/prefers-color-scheme:\s*dark/.test(html), 'ダークモードで地の色を変えない');
+  assert.ok(!/color-scheme:\s*light dark/.test(html), 'ダークモードの色合いを選ばせない');
+  const png = fs.readFileSync(path.join(A.ROOT, 'apple-touch-icon.png'));
+  assert.equal(png.readUInt32BE(16), 180, 'アイコンの幅');
+  assert.equal(png.readUInt32BE(20), 180, 'アイコンの高さ');
+  const root = tempHome();
+  fs.copyFileSync(path.join(A.ROOT, 'apple-touch-icon.png'), path.join(root, 'apple-touch-icon.png'));
+  const r = B.buildAll('_site', 'abc1234', root);
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.ok(fs.existsSync(path.join(r.out, 'apple-touch-icon.png')), '公開用のフォルダにアイコンが入る');
+});
+
 test('変わったアプリだけ選ぶ。殻・道具・Actions が変わったら全部', () => {
   const apps = [{ id: 'aaa' }, { id: 'bbb' }, { id: 'ccc' }];
   assert.deepEqual(changedApps(['aaa/app.js', 'aaa/index.html', 'README.md'], apps), ['aaa']);
