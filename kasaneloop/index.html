@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c0d1b">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>かさねループ</title>
+<meta name="claude:search" content="パッドをたたいて録った音をループに重ねていき、即興で曲にしていく音楽アプリ。ドラム・ベース・コード・メロディの4つのパッドで音を足し、キーを上げ下げしたり明るい・せつないを切り替えると、録った音もいっしょに変わる。夜のステージのような暗い画面に、回る円のループ表示。ループステーション、ルーパー、ビートメイク、パッドコントローラー、DTM。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="grp" aria-label="キー"><button id="kDn" aria-label="キーを下げる">▼</button><div class="val"><small>キー</small><b id="kName">ド</b></div><button id="kUp" aria-label="キーを上げる">▲</button></div>
+    <button id="mode" class="chip">明るい</button>
+    <div class="grp" aria-label="テンポ"><button id="bDn" aria-label="テンポを下げる">－</button><div class="val"><small>テンポ</small><b id="bpmV">100</b></div><button id="bUp" aria-label="テンポを上げる">＋</button></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <button class="corner" id="click" aria-pressed="false">カチカチ</button>
+    <button class="corner" id="more">おためしビート</button>
+    <div id="toast"></div>
+  </div>
+  <div class="lanes" id="lanes"></div>
+  <div class="snd">
+    <div class="grp"><button id="vDn" aria-label="前の音">‹</button><div class="val"><small id="vLab">ドラムの音</small><b id="vName">ふとい</b></div><button id="vUp" aria-label="次の音">›</button></div>
+    <button id="renda" class="chip" aria-pressed="false">れんだ</button>
+  </div>
+  <div class="pads" id="pads"></div>
+  <div class="tr">
+    <button id="undo" class="side" disabled>もどす</button>
+    <button id="rec" class="big" aria-pressed="false" aria-label="ろくおん"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg></button>
+    <button id="play" class="big" aria-label="さいせい"><svg viewBox="0 0 24 24"><path id="playIco" d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
+    <button id="bars" class="side">2小節</button>
+  </div>
+</div>
+<div id="sheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="shT">
+    <h2 id="shT">おためしのビート</h2>
+    <p>えらぶと ドラムに ビートが入ります(前のドラムは「もどす」で もどせます)。ほかのパートが からっぽなら テンポも合わせます。</p>
+    <div class="seeds" id="seeds"></div>
+    <h3>つかいかた</h3>
+    <p>● をおしてから パッドをたたくと、その音がループに かさなります。もう一度 ● で ろくおん おしまい。ドラム → ベース → コード → メロディ と、1つずつ 足していくのがおすすめです。</p>
+    <p>キーの ▲▼ と「明るい・せつない」は、もう録った音にも すぐ効きます。曲のとちゅうで キーを上げると もりあがります。</p>
+    <p>ベース・コード・メロディは、おしている長さも 録れます。ドラムで「れんだ」をつけると、おしているあいだ 16分音符で 連打します。</p>
+    <p>音が出ないときは、画面のどこかを 一度タップしてください。マナーモードでも 鳴るようにしてあります。</p>
+    <button class="side warn" id="wipe">ぜんぶけす</button>
+    <button class="side" id="shut">とじる</button>
+  </div>
+</div>
+<!-- エンジン (tools/engines.js が書く。手で直さない。足す・外すは node tools/engines.js add / remove) -->
+<script src="./engines/oto/oto.js"></script>
+<script src="./engines/oto/oto-songs.js"></script>
+<!-- /エンジン -->
+<script src="./app.js"></script>
+</body>
+</html>
