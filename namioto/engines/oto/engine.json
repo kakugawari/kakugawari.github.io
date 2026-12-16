@@ -1,0 +1,11 @@
+{
+  "id": "oto",
+  "name": "音の道具箱",
+  "version": "2.0.0",
+  "about": "音声ファイルなしで、その場で音を作る。和楽器を含む楽器・効果音・MML の曲・ループとクロスフェード・iPhone の最初のタップで鳴らし始める仕組み",
+  "files": ["oto.js", "oto-songs.js"],
+  "load": ["oto.js", "oto-songs.js"],
+  "globals": ["Oto"],
+  "from": "アーティファクト「音の道具箱」 https://claude.ai/artifact/RMRdeu15H9oiB5vWKDb6er",
+  "use": "const oto = Oto.create(); oto.sfx('coin'); oto.play('field');  曲の見本がいらなければ oto-songs.js の <script> を消してよい"
+}

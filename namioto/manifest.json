@@ -1,0 +1,24 @@
+{
+  "name": "なみおと",
+  "short_name": "なみおと",
+  "description": "kakugawari のアプリの共通の殻",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05202b",
+  "theme_color": "#05202b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

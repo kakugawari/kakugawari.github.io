@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { splitArtifact, localRefs } = require('./import-artifact.js');
+const { splitArtifact, localRefs, keepEngines } = require('./import-artifact.js');
 
 const FULL = `<!doctype html>
 <html>
@@ -135,4 +135,16 @@ test('読み込んでいる手もとのファイルを拾う (人狼は manifest
 <script src="https://cdnjs.cloudflare.com/x.js"></script><img src="data:image/png;base64,AA">
 <a href="#top">x</a><script>navigator.serviceWorker.register('sw.js')</script>`);
   assert.deepStrictEqual(refs.sort(), ['icon-192.png', 'manifest.json', 'sw.js']);
+});
+
+test('取り込み直しても、エンジンの <script> (印の間) を残す (なみおとで踏んだ)', () => {
+  const E = require('./engines.js');
+  const old = '<html><body>\n' + E.BEGIN + '\n<script src="./engines/oto/oto.js"></script>\n' + E.END + '\n<script src="./app.js"></script>\n</body></html>';
+  const fresh = splitArtifact('<!DOCTYPE html><html><head><title>t</title></head><body><p>x</p><script>let a=1;</script></body></html>').html;
+  const out = keepEngines(old, fresh);
+  const iE = out.indexOf('./engines/oto/oto.js');
+  const iA = out.indexOf('./app.js');
+  assert.ok(iE > 0 && iA > iE, 'エンジンは app.js より前に読み込む');
+  assert.strictEqual(out.split(E.BEGIN).length, 2, '印は 1 組だけ');
+  assert.strictEqual(keepEngines('', fresh), fresh, '印が無ければそのまま');
 });

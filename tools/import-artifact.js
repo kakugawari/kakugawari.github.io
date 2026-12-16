@@ -207,6 +207,19 @@ function localRefs(text) {
   return [...found];
 }
 
+/**
+ * 前の index.html に「エンジン」の印 (new-app.js --engines / engines.js add が書く) があれば、
+ * 取り込んだ新しい index.html にも同じ <script> を書き直す。
+ * (なみおとで踏んだ: new-app.js --engines のあとで取り込むと、印ごと消えて Oto が読み込まれなかった)
+ */
+function keepEngines(oldHtml, newHtml) {
+  const E = require('./engines.js');
+  const m = /<!-- エンジン \(tools\/engines\.js[^>]*-->([\s\S]*?)<!-- \/エンジン -->/.exec(oldHtml || '');
+  if (!m) return newHtml;
+  const tags = m[1].split('\n').map((l) => l.trim()).filter((l) => /^<script\b/i.test(l));
+  return E.writeScripts(newHtml, tags);
+}
+
 function main(argv) {
   const [input, folder] = argv;
   if (!input || !folder) {
@@ -225,7 +238,8 @@ function main(argv) {
     console.log(`  書いた: ${name} (${Buffer.byteLength(text)} バイト)`);
   };
   fs.mkdirSync(outDir, { recursive: true });
-  write('index.html', result.html);
+  const oldIx = path.join(outDir, 'index.html');
+  write('index.html', keepEngines(fs.existsSync(oldIx) ? fs.readFileSync(oldIx, 'utf8') : '', result.html));
   write('styles.css', result.css);
   write('app.js', result.js);
   if (result.moduleJs) write('app.module.js', result.moduleJs);
@@ -240,4 +254,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { splitArtifact, localRefs };
+module.exports = { splitArtifact, localRefs, keepEngines };

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05202b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>なみおと</title>
+<meta name="claude:search" content="夜の水面で音をかさねるパッド楽器アプリ。おまかせで出てきたリズムが流れ、8つのパッドをたたくとキック・タム・いろいろなベース・パワーコードの音が足されて、水面に光る波がひろがる。ビートメーカー、パッドコントローラーのなかま。">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header>
+    <h1>なみおと<small id="mood">おまかせの音に パッドで音を足そう</small></h1>
+    <button id="omakase" aria-label="おまかせで 新しい音にする"><svg viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2 1 4.4 2.8l2.2 3.4c1.2 1.8 2.4 2.8 4.4 2.8H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>おまかせ</button>
+    <button id="play" aria-label="さいせい"><svg viewBox="0 0 24 24"><path id="playIco" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+  </header>
+  <div id="eq" aria-hidden="true"></div>
+  <div id="pads"></div>
+</div>
+<canvas id="sp"></canvas>
+<div id="flash"></div>
+<div class="toast" id="toast"></div>
+<!-- エンジン (tools/engines.js が書く。手で直さない。足す・外すは node tools/engines.js add / remove) -->
+<script src="./engines/oto/oto.js"></script>
+<script src="./engines/oto/oto-songs.js"></script>
+<!-- /エンジン -->
+<script src="./app.js"></script>
+</body>
+</html>
