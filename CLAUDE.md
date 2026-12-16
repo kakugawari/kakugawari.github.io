@@ -180,7 +180,9 @@ Actions では、変わったアプリだけで流す (殻・道具・Actions �
 ## 構成
 
 ```
-index.html / favicon.svg      アプリの一覧 (apps.json を読む。サービスワーカーは置かない)
+index.html / favicon.svg      アプリの一覧「ひなアプリ」(apps.json を読む。サービスワーカーは置かない。
+                              ダークモードでもオフホワイトのまま)
+apple-touch-icon.png          一覧のホーム画面用アイコン (180 四方。favicon.svg と同じ絵の PNG。描き替えたら両方)
 shell/                        殻の原本。new-app.js がこれを写す (公開はしない)
 engines/<名前>/               共通エンジンの原本と、そのテスト (公開はしない)
 engines/check.html            エンジンを本物のブラウザで確かめるページ (browser-check.js が開く)
