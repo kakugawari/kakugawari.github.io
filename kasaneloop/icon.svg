@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="g" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#1c2048"/><stop offset="1" stop-color="#0c0d1b"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<circle cx="256" cy="256" r="196" fill="none" stroke="#2c3157" stroke-width="22"/>
+<path d="M256.0 60.0 A196 196 0 1 1 69.6 195.4" fill="none" stroke="#ff7a5c" stroke-width="22" stroke-linecap="round"/>
+<circle cx="69.6" cy="195.4" r="17" fill="#ffffff"/>
+<circle cx="256" cy="256" r="158" fill="none" stroke="#2c3157" stroke-width="22"/>
+<path d="M404.5 202.0 A158 158 0 1 1 110.8 193.8" fill="none" stroke="#4f9dff" stroke-width="22" stroke-linecap="round"/>
+<circle cx="110.8" cy="193.8" r="17" fill="#ffffff"/>
+<circle cx="256" cy="256" r="120" fill="none" stroke="#2c3157" stroke-width="22"/>
+<path d="M316.0 359.9 A120 120 0 1 1 336.3 166.8" fill="none" stroke="#b88cff" stroke-width="22" stroke-linecap="round"/>
+<circle cx="336.3" cy="166.8" r="17" fill="#ffffff"/>
+<circle cx="256" cy="256" r="82" fill="none" stroke="#2c3157" stroke-width="22"/>
+<path d="M185.0 297.0 A82 82 0 1 1 336.2 239.0" fill="none" stroke="#ffd24a" stroke-width="22" stroke-linecap="round"/>
+<circle cx="336.2" cy="239.0" r="17" fill="#ffffff"/>
+<circle cx="256" cy="256" r="44" fill="#ff3b5c"/>
+</svg>
