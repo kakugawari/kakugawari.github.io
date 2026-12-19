@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>おすべりダンジョン</title>
+<meta name="claude:search" content="おすべりダンジョン：和風のドット絵で遊ぶ、ふしぎなダンジョン型のローグライクRPG。小さな村で道具をそろえ、かじやで武器を合成し、毎回形の変わる30階のダンジョンへ三度笠の旅人がもぐります。妖怪たちと戦い、だっしゅつのまきもので持ち帰るか、倒れて全部なくすかのスマホ向けゲームです。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1640">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div id="app">
+ <div id="view"><canvas id="cv"></canvas>
+  <div id="hud" class="win"><span class="fl" id="hFl">むら</span><span id="hLv">Lv1</span><span class="hp"><span id="hHp">HP15</span><span class="bar"><i id="hBar" style="width:100%"></i></span></span><span id="hFull">はら100</span><span id="hGold">300もん</span><button id="snd">おと</button></div>
+  <canvas id="mini"></canvas><div id="bossbar" class="win"><span id="bbN"></span><span class="bb"><i id="bbH"></i></span></div><div id="aim">やじるしで むき／こうげきで ねらう</div><div id="banner" class="win"></div><div id="log" class="win"></div></div>
+
+ <div id="pad">
+  <div id="dpad">
+   <button class="dg" data-d="-1,-1">↖</button><button data-d="0,-1">▲</button><button class="dg" data-d="1,-1">↗</button>
+   <button data-d="-1,0">◀</button><button class="c" data-d="0,0">まつ</button><button data-d="1,0">▶</button>
+   <button class="dg" data-d="-1,1">↙</button><button data-d="0,1">▼</button><button class="dg" data-d="1,1">↘</button>
+  </div>
+  <div id="btns">
+   <button id="bAtk">こうげき</button>
+   <button id="bInv">もちもの</button>
+  </div>
+ </div>
+</div>
+
+<div id="title"><canvas id="tcv"></canvas>
+ <div class="tt"><h1>おすべり<br>ダンジョン</h1><p class="sub">〜 おすべり侍と うちでのこづち 〜</p></div>
+ <div class="tmenu win"><button id="tCont" class="sel">つづきから</button><button id="tNew">はじめから</button></div>
+ <p class="trec" id="tRec"></p>
+ <p class="tbuild" id="tBuild"></p>
+</div>
+<div id="ov" hidden></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
