@@ -15,8 +15,8 @@
 - 絵も音もコードで描いて鳴らす。文字は Google Fonts の DotGothic16 (つながらないときはふつうの等幅の字になる)
 - 記録は `Shell.createStore` の `kakugawari:osuberidungeon` の `data.app` に、もとの鍵の名前
   (`onidan_s1` 村の記録・`onidan_g1` もぐっている途中・`onidan_snd` 音) のまま文字で持つ。
-  app.js の `LS` が localStorage の代わり。閉じる途中 (隠れている) は待たずに書き切る
-  (殻の pwa.js の書き切りが先に走るので、まとめ書きだと最後の一手が残らない)。
+  app.js の `LS` が localStorage の代わり。もとと同じく 1 回ずつその場で書き (殻の pwa.js の書き切りが
+  閉じぎわの save() より先に走るため)、書く前に今の中身を読み直す (古い控えで上書きしない)。
   アーティファクトの記録は住所が違うので引き継げない
 - 版の番号はタイトル画面のいちばん下
 - `window.__app` (ui-check 用。store・G・P・S・act など)

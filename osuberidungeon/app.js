@@ -126,12 +126,13 @@ const K_S='onidan_s1',K_G='onidan_g1';
 // 記録は殻の Shell.createStore (kakugawari:osuberidungeon) の data.app に、もとの鍵の名前のまま文字で持つ。
 // 全アプリで localStorage は 1 つなので、もとの onidan_* には書かない。アーティファクトの記録は住所が違うので引き継げない
 const store=Shell.createStore({app:APP.id,defaults:{app:{}}});
+// もとのように 1 回ずつその場で書く (閉じぎわの save() も殻の書き切りのあとで残る)。
+// 書く前に今の中身を読み直してから自分の鍵だけ変える。手もとの古い控えをまるごと書くと、ほかで書いた物を消してしまう
 const LS={
+ fresh(){try{const d=JSON.parse(localStorage.getItem(store.key)||'null');if(d&&typeof d==='object'){if(!d.app||typeof d.app!=='object')d.app={};store.data=d}}catch(e){}},
  getItem(k){const v=store.data.app[k];return typeof v==='string'?v:null},
- setItem(k,v){store.data.app[k]=String(v);LS.keep()},
- removeItem(k){delete store.data.app[k];LS.keep()},
- // 閉じる途中 (隠れた・pagehide) は待たずに書き切る。殻の pwa.js の書き切りが先に走るので、まとめ書きだと残らない
- keep(){if(document.visibilityState==='hidden')store.flush();else store.save()}
+ setItem(k,v){LS.fresh();store.data.app[k]=String(v);store.flush()},
+ removeItem(k){LS.fresh();delete store.data.app[k];store.flush()}
 };
 
 function newP(){return {x:6,y:10,dir:[0,-1],hp:15,mhp:15,lv:1,exp:0,str:8,full:100,mfull:100,rg:0,sleep:0,inv:[{k:'onigiri'},{k:'yakusou'}]}}

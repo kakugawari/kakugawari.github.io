@@ -6,7 +6,11 @@ module.exports = async function (page, t) {
   const vh = await page.evaluate(() => innerHeight);
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.evaluate(() => { window.__app.store.resetAll(); });
+  // 記録を空にして開き直す。閉じぎわに save() が書くので、消すのは次のページの読み込みの頭で
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('__wipe')) { localStorage.removeItem('kakugawari:osuberidungeon'); sessionStorage.removeItem('__wipe'); }
+  });
+  await page.evaluate(() => sessionStorage.setItem('__wipe', '1'));
   await page.reload({ waitUntil: 'load' });
 
   // 見張り: ホーム画面から開いたとき下に帯が出ない (根っこが画面の高さまであり、全画面の物は根っこの中に absolute)
