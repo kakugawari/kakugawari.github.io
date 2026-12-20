@@ -19,6 +19,9 @@
   (`hovergp_machine` えらんだマシン・`hovergp_sound` 音・`hovergp_best2` コースごとのベスト) のまま文字で持つ。
   app.js の `LS` が localStorage の代わり (1 回ずつその場で書き、書く前に今の中身を読み直す)。
   アーティファクトの記録は住所が違うので引き継げない
+- アイコンは、ゲームの中の絵 (タイトルのロゴの WebP と、マシン選びのスプライトのバランス号) を組み合わせた PNG。
+  作った手順は /mnt/project-files/hovergp-icon/make-icon.py (Pillow)。icon.svg は icon-192.png を包んだだけなので、
+  `tools/make-icon.js` で作り直すとぼやける。描き替えるときは PNG を直接作る
 - 版の番号はタイトル画面のいちばん下
 - `window.__app` (ui-check 用。store・LS・state・mSel・player・course・raceT)
 
@@ -29,3 +32,4 @@
   (もとは height:100% と position:fixed。落とし穴の表)
 - 2026-12-20: 画面の縦横の比は innerHeight ではなく根っこの大きさで決める。0 のときは組み直さない
 - 2026-12-20: 1 コマ目の時間が負のとき 0 にする
+- 2026-12-20: 「アイコンが低クオリティすぎるので、画面内の画像使って作り直して」で、ロゴとマシンの絵のアイコンに替えた
