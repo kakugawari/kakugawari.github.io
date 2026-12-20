@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>ちいさなゆうしゃ５</title>
+<meta name="claude:search" content="こどもむけの ドット絵ふう ロールプレイングゲーム。じぶんの なまえの ゆうしゃが なかまと たびをし、てんしょく・モンスターの はいごう・からくりやかたの いわおし・ちいさなメダル あつめ・つりや レース・こわれた むらの ふっかつを たのしむ。ゲーム機のような 十字キーと A・Bボタンで あそぶ コマンドバトルの 冒険。">
+<link rel="stylesheet" href="./styles.css"></head><body>
+<div id="app">
+ <div id="screen">
+  <canvas id="cv"></canvas>
+  <div id="area"></div>
+  <div id="stat" class="win"></div>
+  <div id="msg" class="win"><span id="mt"></span><span class="nx" id="nx">▼</span></div>
+  <div id="menu" class="win"></div>
+  <div id="gold" class="win"></div>
+  <div id="namebox" class="win" hidden>ゆうしゃの なまえを いれてね（6もじ まで）
+   <input id="nmIn" maxlength="6" autocomplete="off" enterkeyhint="done">
+   <div class="pre" id="nmPre"></div>
+   <button class="ok" id="nmOk">これで いい！</button>
+  </div>
+ </div>
+ <div id="pad">
+  <div id="brand">ちいさなゆうしゃ５</div>
+  <div id="joy" data-d="-1"><b class="ku">▲</b><b class="kr">▶</b><b class="kd">▼</b><b class="kl">◀</b><b class="kc"></b></div>
+  <div id="ab"><div><button class="b" id="bB">B</button><span>メニュー<br>もどる</span></div><div><button class="a" id="bA">A</button><span>しらべる<br>けってい</span></div></div>
+  <div id="grill"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ </div>
+</div>
+<script src="./app.js"></script>
+</body></html>
