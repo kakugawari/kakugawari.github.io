@@ -29,6 +29,9 @@ module.exports = async function (page, t) {
   const after = await page.evaluate(() => ({ n: window.__app.mk.G.ents.filter((e) => e.side === 'p').length, money: Math.round(window.__app.mk.G.money) }));
   t.ok(after.n === before + 1 && after.money < 500, `出撃ボタンで なかまが出て お金が減る (${before}→${after.n}たい, お金 ${after.money})`);
   for (const sel of ['#hud', '#bWork', '#bCan', '#slots']) await inView(sel);
+  const bg = await page.evaluate(() => ({ battle: getComputedStyle(document.getElementById('battle')).backgroundColor, body: getComputedStyle(document.body).backgroundColor }));
+  t.ok(bg.battle === 'rgb(255, 210, 63)' && bg.battle === bg.body,
+    `たたかいの画面の 上の帯とボタン欄の下は 黄色 (下と同じ色) (${bg.battle} / ${bg.body})`);
 
   const raw = await page.evaluate(() => { window.__app.mk.save(); window.__app.store.flush(); return localStorage.getItem('kakugawari:marukko'); });
   t.ok(raw && JSON.parse(raw).app.yuke && JSON.parse(raw).app.yuke.xp >= 600, '記録が kakugawari:marukko に入る');
