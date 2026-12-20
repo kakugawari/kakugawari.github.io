@@ -114,3 +114,5 @@ button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .ov .lose{color:#8fb7ff}
 .ov p{margin:0}
 .ov button{font-size:18px}
+.sec.part2{margin:22px 0 14px;padding:10px 12px;border-radius:14px;background:var(--y);border:3px solid var(--ink);text-align:center;font-size:19px}
+.sec.part2 small{display:block;font-size:13px;font-weight:700}

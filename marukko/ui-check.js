@@ -32,5 +32,27 @@ module.exports = async function (page, t) {
 
   const raw = await page.evaluate(() => { window.__app.mk.save(); window.__app.store.flush(); return localStorage.getItem('kakugawari:marukko'); });
   t.ok(raw && JSON.parse(raw).app.yuke && JSON.parse(raw).app.yuke.xp >= 600, '記録が kakugawari:marukko に入る');
+  // にほんへん だい2ぶ: 札幌までクリアした記録で マップを見て、函館と 富士山で たたかう
+  await page.evaluate(() => { const mk = window.__app.mk; for (let i = 0; i < 12; i++) mk.S.clr[i] = 1; });
+  await page.evaluate(() => document.getElementById('bQuit').click());
+  await page.waitForTimeout(200);
+  const part2 = await page.evaluate(() => {
+    const h = document.querySelector('#view .sec.part2');
+    const stg = document.querySelector('#view .stg[data-s="12"]');
+    return { head: h && h.textContent, stg: stg && stg.textContent, cards: document.querySelectorAll('#view .stg').length };
+  });
+  t.ok(part2.head && part2.head.includes('だい2ぶ') && part2.stg && part2.stg.includes('函館') && part2.cards === 24,
+    `札幌のあとに だい2ぶの見出しと 函館が出る (${part2.cards}まい, ${part2.stg})`);
+  await page.locator('#view .stg[data-s="12"]').scrollIntoViewIfNeeded();
+  await page.locator('#view .stg[data-s="12"]').tap();
+  await page.waitForTimeout(1200);
+  const hako = await page.evaluate(() => ({ si: window.__app.mk.G && window.__app.mk.G.si, t: window.__app.mk.G && window.__app.mk.G.t }));
+  t.ok(hako.si === 12 && hako.t > 0.3, `函館の たたかいが 始まって すすむ (${hako.t && hako.t.toFixed(1)}びょう)`);
+  await page.evaluate(() => { const mk = window.__app.mk; mk.startBattle(23); mk.G.be.hp = mk.G.be.max * 0.2; });
+  await page.waitForTimeout(1500);
+  const fuji = await page.evaluate(() => { const G = window.__app.mk.G; return { si: G.si, t: G.t, tora: G.ents.some((e) => e.id === 'tora') }; });
+  t.ok(fuji.si === 23 && fuji.t > 0.5 && fuji.tora, `富士山で とらだいおうが出て、描いても止まらない (${fuji.t.toFixed(1)}びょう)`);
+  await page.evaluate(() => document.getElementById('bQuit').click());
+
   await page.evaluate(() => window.__app.store.resetAll());
 };
