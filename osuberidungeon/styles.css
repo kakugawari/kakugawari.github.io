@@ -67,6 +67,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .tabs button.on{background:#fff;color:var(--win);border-color:#fff}
 .gold{color:var(--gold)}
 .desc{font-size:14px;color:#cfd2e6}
+.cmp{display:inline-block;font-style:normal;font-size:13px;border-radius:3px;padding:0 5px;margin:2px 4px 0 0;color:#121a3c}
+.cmp.up{background:#7dff9a}.cmp.dn{background:#ff8a8a}.cmp.eq{background:#c8cbe0}
+.cmp.big{font-size:17px;padding:1px 8px;margin-top:4px}
 .chip{display:inline-block;font-style:normal;font-size:12px;border:1px solid #ffd34d;color:#ffd34d;border-radius:3px;padding:0 4px;margin:2px 4px 0 0}
 .big-ic{display:flex;align-items:center;gap:8px}
 .card p .ic{vertical-align:middle;width:28px;height:28px}

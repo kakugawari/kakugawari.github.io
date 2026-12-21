@@ -12,7 +12,7 @@ const N8=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 const IT={
  onigiri:{n:'おにぎり',t:'food',v:50,pr:50,w:14,d:'まんぷくが 50 もどる'},
  bento:{n:'じゅうばこべんとう',t:'food',v:100,pr:130,w:4,mf:4,d:'まんぷくが ぜんぶ もどる'},
- yakusou:{n:'やくそう',t:'herb',pr:40,w:12,d:'HPが 25 かいふく'},
+ yakusou:{n:'たいりょくそう',t:'herb',pr:40,w:12,d:'HPが 25 かいふく'},
  otogiri:{n:'おとぎりそう',t:'herb',pr:150,w:5,mf:3,d:'HPが 100 かいふく'},
  chikara:{n:'ちからのくさ',t:'herb',pr:300,w:3,mf:3,d:'ちからが 1 あがる'},
  shiawase:{n:'しあわせのくさ',t:'herb',pr:500,w:2,mf:5,d:'レベルが 1 あがる'},
@@ -386,6 +386,18 @@ function fx(x0,y0,x1,y1,ic){FX.push({x0,y0,x1,y1,ic,a:0,d:Math.max(.12,Math.hypo
 const wep=()=>P.inv.find(i=>i.eq&&IT[i.k].t==='wep');
 const shd=()=>P.inv.find(i=>i.eq&&IT[i.k].t==='shd');
 const atkP=()=>2+Math.floor(P.lv*1.2)+Math.floor(P.str/2)+(wep()?IT[wep().k].v+(wep().pl||0):0);
+// いまの そうびと くらべて どれだけ かわるか。そうびちゅうの ものや ぶき・たて いがいは null
+const gearPow=g=>g?IT[g.k].v+(g.pl||0):0;
+function gearDiff(it){if(!isGear(it)||it.eq)return null;const t=IT[it.k].t,cur=t==='wep'?wep():shd();
+ return{lab:t==='wep'?'こうげき':'ぼうぎょ',d:gearPow(it)-gearPow(cur),cur}}
+const diffTxt=d=>d.d>0?`${d.lab} +${d.d}`:d.d<0?`${d.lab} −${-d.d}`:`${d.lab} ±0`;
+const diffCls=d=>d.d>0?'up':d.d<0?'dn':'eq';
+const DIFF_COL={up:'#7dff9a',dn:'#ff8a8a',eq:'#c8cbe0'};
+const diffChip=it=>{const d=gearDiff(it);return d?`<i class="cmp ${diffCls(d)}">${diffTxt(d)}</i>`:''};
+const diffMsg=it=>{const d=gearDiff(it);return d?` <span style="color:${DIFF_COL[diffCls(d)]}">（いまより ${diffTxt(d)}）</span>`:''};
+function diffInfo(it){const d=gearDiff(it);if(!d)return '';
+ const was=d.cur?`いまの ${iname(d.cur)} より`:`${d.lab==='こうげき'?'ぶき':'たて'}を そうびしていないので`;
+ return `<p class="desc">${was}<br><i class="cmp big ${diffCls(d)}">${diffTxt(d)}</i>${d.d>0?' つよくなる':d.d<0?' よわくなる':' かわらない'}</p>`}
 const defP=()=>(shd()?IT[shd().k].v+(shd().pl||0):0)+Math.floor(P.lv/4);
 function gainExp(e){P.exp+=e;let up=false;while(P.exp>=need(P.lv+1)){P.lv++;const u=rnd(3,5);P.mhp+=u;P.hp+=u;up=true;msg(`レベル ${P.lv} に あがった！`,'#ffe066')}if(up)SE.up()}
 function hurtP(dm,src){P.hp-=dm;pop(P.x,P.y,dm,'#ff5555');shake=.25;SE.hurt();msg(`${src}の こうげき！ ${dm}の ダメージ`,'#ffb3b3')}
@@ -395,8 +407,8 @@ function pickupHere(manual){const it=itemAt(P.x,P.y);if(!it){if(manual)msg('あ�
  if(it.k==='gold'){S.gold+=it.n;G.items.splice(G.items.indexOf(it),1);msg(`${it.n}もん を ひろった`,'#ffe066');SE.get();return true}
  if(it.k==='otakara'){G.items.splice(G.items.indexOf(it),1);win();return true}
  if(IT[it.k].t==='arrow'){const a=P.inv.find(i=>i.k===it.k);if(a){a.n+=it.n;G.items.splice(G.items.indexOf(it),1);msg(`${iname(it)} を ひろった`);SE.get();return true}}
- if(P.inv.length>=INV_MAX){msg(`${iname(it)} に のった (もちものが いっぱい)`);return false}
- const {x,y,sn,...o}=it;P.inv.push(o);G.items.splice(G.items.indexOf(it),1);msg(`${iname(o)} を ひろった`);SE.get();return true}
+ if(P.inv.length>=INV_MAX){msg(`${iname(it)} に のった (もちものが いっぱい)${diffMsg(it)}`);return false}
+ const {x,y,sn,...o}=it;delete o.eq;const dm=diffMsg(o);P.inv.push(o);G.items.splice(G.items.indexOf(it),1);msg(`${iname(o)} を ひろった${dm}`);SE.get();return true}
 function dropAt(it,x,y){const ok=(a,b)=>isF(a,b)&&!itemAt(a,b)&&!(G.st&&G.st.x===a&&G.st.y===b);
  if(ok(x,y)){G.items.push({...it,x,y,sn:1});return true}
  for(let r=1;r<=2;r++){const c=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(ok(x+dx,y+dy))c.push([x+dx,y+dy]);if(c.length){const [a,b]=pick(c);G.items.push({...it,x:a,y:b,sn:1});return true}}
@@ -602,9 +614,9 @@ function busy(){return !ov.hidden||lock||(G&&G.dead)||!$('#title').hidden}
 function closeOv(){ov.hidden=true;ov.innerHTML=''}
 function dlg(html,btns){ov.innerHTML=`<div class="card win">${html}<div class="row">${btns.map((b,i)=>`<button data-b="${i}" class="${b[2]||''}">${b[0]}</button>`).join('')}</div></div>`;ov.hidden=false;
  ov.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const b=btns[+e.dataset.b];closeOv();if(b[1])b[1]()})}
-function itemRow(it,i,right){return `<button data-i="${i}">${ich(it.k)}<span>${iname(it)}${sealChips(it)?'<br>'+sealChips(it):''}</span>${it.eq?'<b>E</b>':''}${right?`<span class="r">${right}</span>`:''}</button>`}
+function itemRow(it,i,right,cmp){const ch=(cmp?diffChip(it):'')+sealChips(it);return `<button data-i="${i}">${ich(it.k)}<span>${iname(it)}${ch?'<br>'+ch:''}</span>${it.eq?'<b>E</b>':''}${right?`<span class="r">${right}</span>`:''}</button>`}
 function invMenu(){if(busy())return;if(aim){aim=null;$('#aim').classList.remove('on')}
- const rows=P.inv.map((it,i)=>itemRow(it,i)).join('')||'<div class="none">なにも もっていない</div>';
+ const rows=P.inv.map((it,i)=>itemRow(it,i,'',1)).join('')||'<div class="none">なにも もっていない</div>';
  ov.innerHTML=`<div class="card win"><h2>もちもの ${P.inv.length}/${INV_MAX}</h2><p class="desc">ちから ${P.str}　こうげき ${atkP()}　ぼうぎょ ${defP()}　まんぷく ${P.full}/${P.mfull}</p><div class="row sm"><button class="sub" data-feet>あしもと</button><button class="sub" data-map>ちず</button></div><div class="list">${rows}</div><div class="row"><button class="sub" data-x>とじる</button></div></div>`;ov.hidden=false;
  ov.querySelector('[data-x]').onclick=closeOv;ov.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>itemActs(+e.dataset.i));
  ov.querySelector('[data-feet]').onclick=()=>{closeOv();feetAct()};ov.querySelector('[data-map]').onclick=()=>{closeOv();mapToggle()}}
@@ -618,9 +630,9 @@ function itemActs(i){const it=P.inv[i],d=IT[it.k],b=[];
  b.push([d.t==='arrow'?'うつ':'なげる',()=>startAim(i,'throw')]);
  b.push(['おく',()=>putItem(i)]);
  b.push(['もどる',invMenu,'sub']);
- dlg(`<h2 class="big-ic">${ich(it.k)} ${iname(it)}</h2><p class="desc">${d.d}</p>${sealInfo(it)}${d.t==='pot'?`<p class="desc">なかみ：${(it.c||[]).length?it.c.map(c=>iname(c)).join('、'):'からっぽ'}</p>`:''}`,b)}
+ dlg(`<h2 class="big-ic">${ich(it.k)} ${iname(it)}</h2><p class="desc">${d.d}</p>${diffInfo(it)}${sealInfo(it)}${d.t==='pot'?`<p class="desc">なかみ：${(it.c||[]).length?it.c.map(c=>iname(c)).join('、'):'からっぽ'}</p>`:''}`,b)}
 function shopMenu(tab){const list=tab==='buy'?SHOP.map(k=>({k,n:IT[k].t==='arrow'?10:IT[k].t==='staff'?4:IT[k].t==='pot'?3:undefined})):P.inv;
- const rows=list.map((it,i)=>itemRow(it,i,(tab==='buy'?(IT[it.k].t==='arrow'?IT[it.k].pr*10:IT[it.k].pr):sellPrice(it))+'もん')).join('')||'<div class="none">うれるものが ない</div>';
+ const rows=list.map((it,i)=>itemRow(it,i,(tab==='buy'?(IT[it.k].t==='arrow'?IT[it.k].pr*10:IT[it.k].pr):sellPrice(it))+'もん',1)).join('')||'<div class="none">うれるものが ない</div>';
  ov.innerHTML=`<div class="card win"><h2>みせ</h2><div class="tabs"><button data-t="buy" class="${tab==='buy'?'on':''}">かう</button><button data-t="sell" class="${tab==='sell'?'on':''}">うる</button></div><p>おかね <span class="gold">${S.gold}もん</span>　もちもの ${P.inv.length}/${INV_MAX}</p><div class="list">${rows}</div><div class="row"><button class="sub" data-x>さようなら</button></div></div>`;ov.hidden=false;
  ov.querySelector('[data-x]').onclick=()=>{closeOv();save()};ov.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>shopMenu(e.dataset.t));
  ov.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{const it=list[+e.dataset.i];
@@ -671,7 +683,7 @@ function breakPot(i){const pot=P.inv.splice(i,1)[0];msg('つぼを わった！'
  if(G.mode==='dun')endTurn();else save()}
 function toastOv(t){const p=ov.querySelector('.card p');if(p){p.textContent=t;p.style.color='#c0392b'}}
 function storeMenu(tab){const src=tab==='in'?P.inv:S.store;
- const rows=src.map((it,i)=>itemRow(it,i)).join('')||'<div class="none">なにも ない</div>';
+ const rows=src.map((it,i)=>itemRow(it,i,'',1)).join('')||'<div class="none">なにも ない</div>';
  ov.innerHTML=`<div class="card win"><h2>そうこ</h2><div class="tabs"><button data-t="in" class="${tab==='in'?'on':''}">あずける</button><button data-t="out" class="${tab==='out'?'on':''}">ひきだす</button></div><p>そうこ ${S.store.length}/${STORE_MAX}　もちもの ${P.inv.length}/${INV_MAX}</p><div class="list">${rows}</div><div class="row"><button class="sub" data-x>とじる</button></div></div>`;ov.hidden=false;
  ov.querySelector('[data-x]').onclick=()=>{closeOv();save()};ov.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>storeMenu(e.dataset.t));
  ov.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{const i=+e.dataset.i;
@@ -824,7 +836,7 @@ function titleSetup(){const cont=$('#tCont'),nw=$('#tNew');cont.disabled=!had;co
  nw.onclick=()=>{if(!had){startGame(true);return}
   dlg('<h2>はじめから</h2><p>いまの きろくは きえてしまうよ。<br>ほんとうに はじめから？</p>',[['はじめから',()=>{resetAll();startGame(true)},'hot'],['やめる',null,'sub']])}}
 $('#tBuild').textContent='版 '+((window.PWA&&PWA.build)||APP.build);
-window.__app={store,get G(){return G},get P(){return P},get S(){return S},act,swing,invMenu,busy,closeOv};
+window.__app={store,get G(){return G},get P(){return P},get S(){return S},act,swing,invMenu,busy,closeOv,IT,mkItem,gearDiff,pickupHere,itemActs,shopMenu,storeMenu,msg};
 titleSetup();requestAnimationFrame(titleDraw);
 requestAnimationFrame(render);
 window.__G=()=>({G,P,S});window.__dbg={goFloor,useItem,throwIt,zap,HERO,MSPR,ISPR};
