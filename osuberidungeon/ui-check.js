@@ -36,10 +36,10 @@ module.exports = async function (page, t) {
   t.ok(await page.locator('#title').isVisible(), 'はじめはタイトル画面');
   t.ok(await page.locator('#tCont').isDisabled(), '記録が無いときは「つづきから」が押せない');
   t.ok(/版 /.test(await page.locator('#tBuild').textContent()), 'タイトルに版の番号が出る');
-  // 2026-12-21: おすべり侍を ぬいぐるみの侍に 描き直した。むき 3 つと あるく ときの 絵、タイトル用の 大きい 絵がある
+  // 2026-12-21: おすべり侍を ぬいぐるみの侍に 描き直した。「四角すぎる」で 主役だけ 32 ドットの まるい 絵に (むき 3 つと あるく ときの 絵、タイトルも 同じ 絵)
   const spr = await page.evaluate(() => {
     const H = window.__dbg.HERO, B = window.__dbg.HERO_BIG;
-    return { keys: Object.keys(H).sort().join(','), sz: Object.values(H).every((c) => c.width === 16 && c.height === 16),
+    return { keys: Object.keys(H).sort().join(','), sz: Object.values(H).every((c) => c.width === 32 && c.height === 32),
       big: B && [B.width, B.height], step: ['f', 'b', 's'].every((k) => H[k].toDataURL() !== H[k + '2'].toDataURL()) };
   });
   t.ok(spr.keys === 'b,b2,f,f2,s,s2' && spr.sz, `おすべり侍の 絵が むき 3 つと あるく とき 3 つ (${spr.keys})`);
