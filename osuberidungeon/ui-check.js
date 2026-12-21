@@ -72,6 +72,49 @@ module.exports = async function (page, t) {
   }
   t.ok(moved, `十字のボタンでむらを歩ける (${p0.x},${p0.y} から)`);
 
+  // 2026-12-21: ぶき・たてを ひろう/みるときに、いまの そうびより つよいか よわいかを ＋・− で出す
+  const cmp = await page.evaluate(() => {
+    const A = window.__app, P = A.P, inv0 = P.inv.slice();
+    const bou = A.mkItem('bou', { pl: 1 }); bou.eq = true;          // こうげき 2+1 = 3 を そうび
+    const dou = A.mkItem('dou');                                    // 4 → +1
+    const kitate = A.mkItem('kitate');                              // たてなし → ぼうぎょ +2
+    P.inv.length = 0; P.inv.push(bou, dou, kitate);
+    const r = { dou: A.gearDiff(dou), kitate: A.gearDiff(kitate), bou: A.gearDiff(bou) };
+    const weak = A.mkItem('bou'); r.weak = A.gearDiff(weak).d;   // ぼくとう 2 → −1
+    const muramasa = A.mkItem('muramasa', { pl: 2 });
+    A.invMenu();
+    const rows = [...document.querySelectorAll('#ov .list button')].map((b) => b.innerText.replace(/\s+/g, ' '));
+    r.rows = rows; r.upChips = document.querySelectorAll('#ov .cmp.up').length;
+    A.closeOv(); A.itemActs(1);
+    r.detail = document.querySelector('#ov .card').innerText.replace(/\s+/g, ' ');
+    A.closeOv();
+    // ゆかに おちている むらまさ+2 を ひろう (こうげき 13+2=15、いまは 3 → +12)
+    A.G.items = [{ ...muramasa, x: P.x, y: P.y }, { ...weak, x: P.x + 1, y: P.y }];
+    A.pickupHere(true);
+    r.log1 = document.getElementById('log').innerText;
+    P.x++; A.pickupHere(true); P.x--;
+    r.log2 = document.getElementById('log').innerText;
+    delete A.G.items;
+    A.shopMenu('buy');
+    r.shop = document.querySelector('#ov .list').innerText;
+    r.shopChips = document.querySelectorAll('#ov .list .cmp').length;
+    A.closeOv();
+    P.inv.length = 0; P.inv.push(...inv0);
+    return r;
+  });
+  t.ok(cmp.dou && cmp.dou.d === 1 && cmp.dou.lab === 'こうげき', `わきざし は いまの ぼくとう+1 より こうげき +1 (${cmp.dou && cmp.dou.d})`);
+  t.ok(cmp.kitate && cmp.kitate.d === 2 && cmp.kitate.lab === 'ぼうぎょ', `たてなしで たけのたて は ぼうぎょ +2 (${cmp.kitate && cmp.kitate.d})`);
+  t.ok(cmp.bou === null, 'そうびちゅうの ものには くらべを 出さない');
+  t.ok(cmp.weak === -1, `よわい ぶきは マイナスになる (${cmp.weak})`);
+  t.ok(cmp.rows.some((s) => /わきざし.*こうげき \+1/.test(s)) && cmp.rows.some((s) => /たけのたて.*ぼうぎょ \+2/.test(s)), `もちものの いちらんに ＋が 出る (${cmp.rows.join(' | ')})`);
+  t.ok(cmp.upChips === 2, `プラスの しるしが 2 こ (${cmp.upChips})`);
+  t.ok(/いまの ぼくとう\+1.*より/.test(cmp.detail) && /こうげき \+1 つよくなる/.test(cmp.detail), `くわしく みると いまの そうびと くらべた ことばが 出る (${cmp.detail})`);
+  t.ok(/むらまさ\+2.*を ひろった.*いまより こうげき \+12/.test(cmp.log1), `ひろったとき こうげき +12 と 出る (${cmp.log1})`);
+  t.ok(/ぼくとう.*を ひろった.*いまより こうげき −1/.test(cmp.log2), `よわい ぶきを ひろうと −1 と 出る (${cmp.log2})`);
+  t.ok(cmp.shopChips > 0, `みせの ぶき・たてにも くらべが 出る (${cmp.shopChips} こ)`);
+  // 「やくそう」は「たいりょくそう」に なった
+  t.ok(/たいりょくそう/.test(cmp.shop) && !/(^|[^う])やくそう/.test(cmp.shop.replace(/たいりょくそう/g, '')), 'みせに たいりょくそう が ならび、やくそう は もう ない');
+
   // 記録 (kakugawari:osuberidungeon) に残る。もとの onidan_* には書かない
   await page.evaluate(() => { dispatchEvent(new Event('pagehide')); window.__app.store.flush(); });
   const saved = await page.evaluate(() => {
