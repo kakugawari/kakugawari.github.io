@@ -36,6 +36,15 @@ module.exports = async function (page, t) {
   t.ok(await page.locator('#title').isVisible(), 'はじめはタイトル画面');
   t.ok(await page.locator('#tCont').isDisabled(), '記録が無いときは「つづきから」が押せない');
   t.ok(/版 /.test(await page.locator('#tBuild').textContent()), 'タイトルに版の番号が出る');
+  // 2026-12-21: おすべり侍を ぬいぐるみの侍に 描き直した。むき 3 つと あるく ときの 絵、タイトル用の 大きい 絵がある
+  const spr = await page.evaluate(() => {
+    const H = window.__dbg.HERO, B = window.__dbg.HERO_BIG;
+    return { keys: Object.keys(H).sort().join(','), sz: Object.values(H).every((c) => c.width === 16 && c.height === 16),
+      big: B && [B.width, B.height], step: ['f', 'b', 's'].every((k) => H[k].toDataURL() !== H[k + '2'].toDataURL()) };
+  });
+  t.ok(spr.keys === 'b,b2,f,f2,s,s2' && spr.sz, `おすべり侍の 絵が むき 3 つと あるく とき 3 つ (${spr.keys})`);
+  t.ok(spr.step, 'あるく ときの 絵は 立っている 絵と ちがう (あしを かえる)');
+  t.ok(spr.big && spr.big[0] === 32 && spr.big[1] === 32, `タイトルの 大きい おすべり侍が ある (${spr.big})`);
   await page.locator('#tNew').tap();
   await page.waitForTimeout(200);
   t.ok(await page.locator('#title').isHidden(), 'はじめから を押すとむらに出る');
