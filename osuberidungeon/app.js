@@ -10,7 +10,7 @@ const N8=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 
 // ============ どうぐ ============
 const IT={
- onigiri:{n:'おにぎり',t:'food',v:50,pr:50,w:14,d:'まんぷくが 50 もどる'},
+ onigiri:{n:'おにぎり',t:'food',v:50,pr:50,w:20,d:'まんぷくが 50 もどる'},
  bento:{n:'じゅうばこべんとう',t:'food',v:100,pr:130,w:4,mf:4,d:'まんぷくが ぜんぶ もどる'},
  yakusou:{n:'たいりょくそう',t:'herb',pr:40,w:12,d:'HPが 25 かいふく'},
  otogiri:{n:'おとぎりそう',t:'herb',pr:150,w:5,mf:3,d:'HPが 100 かいふく'},
@@ -62,9 +62,13 @@ const isGear=it=>it&&(IT[it.k].t==='wep'||IT[it.k].t==='shd');
 const seals=it=>it.s||(IT[it.k].s?[IT[it.k].s]:[]);
 const slots=it=>IT[it.k].sl||3;
 function mkItem(k,o){const d=IT[k],it={k,...(o||{})};if(d.s&&!it.s)it.s=[d.s];if(d.t==='pot'){if(!it.n)it.n=rnd(2,4);if(!it.c)it.c=[]}return it}
-const iname=it=>{const d=IT[it.k];let s=d.n;if(it.pl)s+='+'+it.pl;if(d.t==='arrow')s+=' '+it.n+'ほん';if(d.t==='staff')s+=' ['+it.n+']';if(d.t==='pot')s+=' ['+(it.n-(it.c||[]).length)+']';if(isGear(it))s+=` 〔${seals(it).length}/${slots(it)}〕`;return s};
+const STK=t=>t==='food'||t==='herb'||t==='scroll';
+const stk=it=>STK(IT[it.k].t),cnt=it=>it.n||1;
+function addInv(o){if(stk(o)){const e=P.inv.find(i=>i.k===o.k);if(e){e.n=cnt(e)+cnt(o);return true}}if(P.inv.length>=INV_MAX)return false;P.inv.push(o);return true}
+function takeOne(i){const it=P.inv[i];if(stk(it)&&cnt(it)>1){it.n=cnt(it)-1;return {k:it.k}}P.inv.splice(i,1);return it}
+const iname=it=>{const d=IT[it.k];let s=d.n;if(STK(d.t)&&cnt(it)>1)s+=' ×'+cnt(it);if(it.pl)s+='+'+it.pl;if(d.t==='arrow')s+=' '+it.n+'ほん';if(d.t==='staff')s+=' ['+it.n+']';if(d.t==='pot')s+=' ['+(it.n-(it.c||[]).length)+']';if(isGear(it))s+=` 〔${seals(it).length}/${slots(it)}〕`;return s};
 const sealChips=it=>isGear(it)?seals(it).map(k=>`<i class="chip">${SEAL[k].n}</i>`).join(''):'';
-const sellPrice=it=>Math.floor(((IT[it.k].pr||0)*(IT[it.k].t==='arrow'?it.n:1)+(it.pl||0)*200+(isGear(it)?seals(it).length*300:0))/2);
+const sellPrice=it=>Math.floor(((IT[it.k].pr||0)*(IT[it.k].t==='arrow'?(it.n||1):1)+(it.pl||0)*200+(isGear(it)?seals(it).length*300:0))/2);
 const gearOn=k=>[wep(),shd()].some(g=>g&&seals(g).includes(k));
 
 // ============ ようかい ============
@@ -399,7 +403,7 @@ function diffInfo(it){const d=gearDiff(it);if(!d)return '';
  const was=d.cur?`いまの ${iname(d.cur)} より`:`${d.lab==='こうげき'?'ぶき':'たて'}を そうびしていないので`;
  return `<p class="desc">${was}<br><i class="cmp big ${diffCls(d)}">${diffTxt(d)}</i>${d.d>0?' つよくなる':d.d<0?' よわくなる':' かわらない'}</p>`}
 const defP=()=>(shd()?IT[shd().k].v+(shd().pl||0):0)+Math.floor(P.lv/4);
-function gainExp(e){P.exp+=e;let up=false;while(P.exp>=need(P.lv+1)){P.lv++;const u=rnd(3,5);P.mhp+=u;P.hp+=u;up=true;msg(`レベル ${P.lv} に あがった！`,'#ffe066')}if(up)SE.up()}
+function gainExp(e){P.exp+=e;let up=false;while(P.exp>=need(P.lv+1)){P.lv++;const u=rnd(3,5);P.mhp+=u;P.hp+=u;up=true;msg(`レベル ${P.lv} に あがった！`,'#ffe066')}if(up){lvupFanfare();banner('レベル '+P.lv+'！')}}
 function hurtP(dm,src){P.hp-=dm;pop(P.x,P.y,dm,'#ff5555');shake=.25;SE.hurt();msg(`${src}の こうげき！ ${dm}の ダメージ`,'#ffb3b3')}
 function bump(e,tx,ty){e.bx=sgn(tx-e.x)*.35;e.by=sgn(ty-e.y)*.35}
 
@@ -407,8 +411,7 @@ function pickupHere(manual){const it=itemAt(P.x,P.y);if(!it){if(manual)msg('あ�
  if(it.k==='gold'){S.gold+=it.n;G.items.splice(G.items.indexOf(it),1);msg(`${it.n}もん を ひろった`,'#ffe066');SE.get();return true}
  if(it.k==='otakara'){G.items.splice(G.items.indexOf(it),1);win();return true}
  if(IT[it.k].t==='arrow'){const a=P.inv.find(i=>i.k===it.k);if(a){a.n+=it.n;G.items.splice(G.items.indexOf(it),1);msg(`${iname(it)} を ひろった`);SE.get();return true}}
- if(P.inv.length>=INV_MAX){msg(`${iname(it)} に のった (もちものが いっぱい)${diffMsg(it)}`);return false}
- const {x,y,sn,...o}=it;delete o.eq;const dm=diffMsg(o);P.inv.push(o);G.items.splice(G.items.indexOf(it),1);msg(`${iname(o)} を ひろった${dm}`);SE.get();return true}
+ const {x,y,sn,...o}=it;delete o.eq;const dm=diffMsg(o);if(!addInv(o)){msg(`${iname(it)} に のった (もちものが いっぱい)${diffMsg(it)}`);return false}G.items.splice(G.items.indexOf(it),1);msg(`${iname(o)} を ひろった${dm}`);SE.get();return true}
 function dropAt(it,x,y){const ok=(a,b)=>isF(a,b)&&!itemAt(a,b)&&!(G.st&&G.st.x===a&&G.st.y===b);
  if(ok(x,y)){G.items.push({...it,x,y,sn:1});return true}
  for(let r=1;r<=2;r++){const c=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(ok(x+dx,y+dy))c.push([x+dx,y+dy]);if(c.length){const [a,b]=pick(c);G.items.push({...it,x:a,y:b,sn:1});return true}}
@@ -436,7 +439,7 @@ function stairAsk(){if(busy())return;dlg(`<h2>かいだん</h2><p>${G.floor+1}�
 function trap(t){t.shown=true;stopHold();
  const f=G.floor;
  switch(t.k){
-  case 'otoshi':msg('おとしあなだ！','#ffb3b3');P.hp-=3;if(P.hp<=0){die('おとしあな');return}setTimeout(()=>goFloor(f+1),350);break;
+  case 'otoshi':msg('おとしあなだ！','#ffb3b3');P.hp-=3;if(P.hp<=0){die('おとしあな');return}lock=true;setTimeout(()=>{lock=false;if(G.mode==='dun'&&G.floor===f&&!G.dead)goFloor(f+1)},350);break;
   case 'nemu':msg('ねむりガスだ！ ぐうぐう…','#ffb3b3');P.sleep=5;break;
   case 'toge':{const d=5+(f/3|0);P.hp-=d;pop(P.x,P.y,d,'#ff5555');SE.hurt();msg(`トゲの ワナ！ ${d}の ダメージ`,'#ffb3b3');if(P.hp<=0)die('トゲの ワナ');break}
   case 'hara':P.full=Math.max(0,P.full-10);msg('はらぺこの ワナ！ おなかが へった','#ffb3b3');break;
@@ -472,7 +475,8 @@ function killM(m){const d=MD[m.k];m.hp=0;msg(`${d.n}を たおした！ (+${d.ex
 function endTurn(){
  if(G.mode!=='dun'||G.dead)return;
  G.turn++;
- if(!G.rest&&G.turn%(gearOn('hara')?20:10)===0&&P.full>0){P.full--;if(P.full===20)msg('おなかが へってきた…','#ffe066');if(P.full===5)msg('もう ぺこぺこだ！','#ffb3b3');if(P.full===0)msg('おなかが すきすぎて ちからが でない！','#ff8080')}
+if(P.sImm>0)P.sImm--;
+ if(!G.rest&&G.turn%(gearOn('hara')?30:15)===0&&P.full>0){P.full--;if(P.full===20)msg('おなかが へってきた…','#ffe066');if(P.full===5)msg('もう ぺこぺこだ！','#ffb3b3');if(P.full===0)msg('おなかが すきすぎて ちからが でない！','#ff8080')}
  if(P.full<=0){P.hp--;if(P.hp<=0){die('うえ');return}}
  else{P.rg+=P.mhp/110;while(P.rg>=1){P.rg--;if(P.hp<P.mhp)P.hp++}}
  computeVis();buildDist();
@@ -482,7 +486,7 @@ function endTurn(){
  computeVis();
  const vc=G.mons.filter(m=>vis[iI(m.x,m.y)]).length;if(vc>(G.vc||0))stopHold();G.vc=vc;
  if(G.turn%8===0)save();
- if(P.sleep>0){lock=true;setTimeout(()=>{lock=false;P.sleep--;if(P.sleep===0)msg('めが さめた');endTurn()},280)}
+ if(P.sleep>0){lock=true;setTimeout(()=>{lock=false;P.sleep--;if(P.sleep===0){msg('めが さめた！ しばらくは ねむくならないぞ');P.sImm=8}endTurn()},280)}
 }
 function monTurn(m){const d=MD[m.k];
  if(d.slow){m.sc=(m.sc||0)+1;if(m.sc%2===0)return}
@@ -528,7 +532,7 @@ function monAttack(m){const d=MD[m.k];m.dir=[sgn(P.x-m.x),sgn(P.y-m.y)];bump(m,P
    const s=randFloorSpot(true);if(s){m.x=s.x;m.y=s.y;m.dx=s.x;m.dy=s.y}return}}
  const dm=Math.max(1,Math.round(d.at*(.85+Math.random()*.3))-defP());hurtP(dm,d.n);
  if(gearOn('kae')&&P.hp>0){const r=Math.max(1,Math.round(dm/3));msg(`トゲで ${r} はねかえした`);hurtM(m,r);if(m.hp<=0)return}
- if(d.sl&&Math.random()<.15&&P.hp>0){P.sleep=3;msg('ねむくなって しまった…','#ffb3b3')}}
+ if(d.sl&&Math.random()<.15&&P.hp>0&&!(P.sImm>0)&&!(P.sleep>0)){P.sleep=3;msg('ねむくなって しまった…','#ffb3b3')}}
 
 // ============ どうぐを つかう ============
 function useItem(i){const it=P.inv[i],d=IT[it.k];let ok=true;
@@ -542,7 +546,7 @@ function useItem(i){const it=P.inv[i],d=IT[it.k];let ok=true;
   case 'scroll':if(G.mode!=='dun'){msg('むらでは つかえないよ');return}readScroll(it.k);break;
   default:ok=false}
  if(!ok)return;
- P.inv.splice(i,1);
+ takeOne(i);
  if(G.mode==='dun')endTurn();}
 function readScroll(k){
  const vm=()=>G.mons.filter(m=>m.hp>0&&vis[iI(m.x,m.y)]);
@@ -560,7 +564,7 @@ function startAim(i,mode){if(G.mode!=='dun'){msg('むらでは できないよ')
 function doAim(dx,dy){const a=aim;aim=null;$('#aim').classList.remove('on');if(!dx&&!dy)return;P.dir=[dx,dy];if(a.mode==='zap')zap(a.i,dx,dy);else throwIt(a.i,dx,dy);endTurn()}
 function flyPath(dx,dy,max){let x=P.x,y=P.y;for(let s=0;s<max;s++){const nx=x+dx,ny=y+dy;if(!isF(nx,ny)||(s===0&&!diagOK(P.x,P.y,dx,dy)))break;const m=monAt(nx,ny);if(m)return{x:nx,y:ny,m};x=nx;y=ny}return{x,y,m:null}}
 function throwIt(i,dx,dy){const it=P.inv[i],d=IT[it.k];let th;
- if(d.t==='arrow'&&it.n>1){it.n--;th={k:it.k,n:1}}else{P.inv.splice(i,1);th={...it,eq:false};delete th.eq}
+ if(d.t==='arrow'&&it.n>1){it.n--;th={k:it.k,n:1}}else if(stk(it)&&cnt(it)>1){it.n--;th={k:it.k}}else{P.inv.splice(i,1);th={...it,eq:false};delete th.eq}
  const r=flyPath(dx,dy,10);fx(P.x,P.y,r.x,r.y,'i:'+th.k);
  if(r.m&&Math.random()<.88){const md=MD[r.m.k];let dm=d.t==='arrow'?4+rnd(0,3)+(P.lv/4|0):d.t==='wep'?d.v+2+(th.pl||0):d.t==='shd'?d.v:rnd(1,3);
   r.m.awake=true;msg(`${iname(th)}が ${md.n}に あたった`);hurtM(r.m,dm);SE.hit();
@@ -629,6 +633,7 @@ function itemActs(i){const it=P.inv[i],d=IT[it.k],b=[];
  if(d.t==='pot'){b.push(['いれる',()=>potMenu(i),'hot']);b.push(['わる',()=>breakPot(i)])}
  b.push([d.t==='arrow'?'うつ':'なげる',()=>startAim(i,'throw')]);
  b.push(['おく',()=>putItem(i)]);
+ b.push(['すてる',()=>dlg(`<h2>すてる？</h2><p>${iname(it)}を すてるよ。<br>もう もどってこないよ。</p>`,[['すてる',()=>{P.inv.splice(P.inv.indexOf(it),1);msg(`${iname(it)}を すてた`);save()},'hot'],['やめる',()=>itemActs(P.inv.indexOf(it)),'sub']])]);
  b.push(['もどる',invMenu,'sub']);
  dlg(`<h2 class="big-ic">${ich(it.k)} ${iname(it)}</h2><p class="desc">${d.d}</p>${diffInfo(it)}${sealInfo(it)}${d.t==='pot'?`<p class="desc">なかみ：${(it.c||[]).length?it.c.map(c=>iname(c)).join('、'):'からっぽ'}</p>`:''}`,b)}
 function shopMenu(tab){const list=tab==='buy'?SHOP.map(k=>({k,n:IT[k].t==='arrow'?10:IT[k].t==='staff'?4:IT[k].t==='pot'?3:undefined})):P.inv;
@@ -636,9 +641,9 @@ function shopMenu(tab){const list=tab==='buy'?SHOP.map(k=>({k,n:IT[k].t==='arrow
  ov.innerHTML=`<div class="card win"><h2>みせ</h2><div class="tabs"><button data-t="buy" class="${tab==='buy'?'on':''}">かう</button><button data-t="sell" class="${tab==='sell'?'on':''}">うる</button></div><p>おかね <span class="gold">${S.gold}もん</span>　もちもの ${P.inv.length}/${INV_MAX}</p><div class="list">${rows}</div><div class="row"><button class="sub" data-x>さようなら</button></div></div>`;ov.hidden=false;
  ov.querySelector('[data-x]').onclick=()=>{closeOv();save()};ov.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>shopMenu(e.dataset.t));
  ov.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{const it=list[+e.dataset.i];
-  if(tab==='buy'){const pr=IT[it.k].t==='arrow'?IT[it.k].pr*10:IT[it.k].pr;if(S.gold<pr){toastOv('おかねが たりないよ');return}if(P.inv.length>=INV_MAX){toastOv('もちものが いっぱいだよ');return}
-   S.gold-=pr;const o=mkItem(it.k);if(it.n)o.n=it.n;P.inv.push(o);SE.get()}
-  else{S.gold+=sellPrice(it);P.inv.splice(P.inv.indexOf(it),1);SE.get()}
+  if(tab==='buy'){const pr=IT[it.k].t==='arrow'?IT[it.k].pr*10:IT[it.k].pr;if(S.gold<pr){toastOv('おかねが たりないよ');return}if(P.inv.length>=INV_MAX&&!(STK(IT[it.k].t)&&P.inv.some(i=>i.k===it.k))){toastOv('もちものが いっぱいだよ');return}
+   S.gold-=pr;const o=mkItem(it.k);if(it.n)o.n=it.n;addInv(o);SE.get()}
+  else{S.gold+=sellPrice(it);takeOne(P.inv.indexOf(it));SE.get()}
   save();shopMenu(tab)})}
 function sealInfo(it){if(!isGear(it))return '';const s=seals(it);
  return `<p class="desc">とくせい 〔${s.length}/${slots(it)}〕${s.length?'':'：なし'}</p>`+s.map(k=>`<p class="desc"><i class="chip">${SEAL[k].n}</i> ${SEAL[k].d}</p>`).join('')}
@@ -679,7 +684,7 @@ function potPut(pot,g){const t=IT[g.k].t,base=pot.c.find(x=>IT[x.k].t===t);
  if(was)msg('（そうびが はずれた）');
  if(G.mode==='dun')endTurn();else save()}
 function breakPot(i){const pot=P.inv.splice(i,1)[0];msg('つぼを わった！','#ffd34d');SE.hit();
- for(const c of pot.c||[]){if(P.inv.length<INV_MAX||G.mode!=='dun'){P.inv.push(c);msg(`${iname(c)}を とりだした`)}else dropAt(c,P.x,P.y)}
+ for(const c of pot.c||[]){if(addInv(c)||(G.mode!=='dun'&&P.inv.push(c))){msg(`${iname(c)}を とりだした`)}else dropAt(c,P.x,P.y)}
  if(G.mode==='dun')endTurn();else save()}
 function toastOv(t){const p=ov.querySelector('.card p');if(p){p.textContent=t;p.style.color='#c0392b'}}
 function storeMenu(tab){const src=tab==='in'?P.inv:S.store;
@@ -687,8 +692,8 @@ function storeMenu(tab){const src=tab==='in'?P.inv:S.store;
  ov.innerHTML=`<div class="card win"><h2>そうこ</h2><div class="tabs"><button data-t="in" class="${tab==='in'?'on':''}">あずける</button><button data-t="out" class="${tab==='out'?'on':''}">ひきだす</button></div><p>そうこ ${S.store.length}/${STORE_MAX}　もちもの ${P.inv.length}/${INV_MAX}</p><div class="list">${rows}</div><div class="row"><button class="sub" data-x>とじる</button></div></div>`;ov.hidden=false;
  ov.querySelector('[data-x]').onclick=()=>{closeOv();save()};ov.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>storeMenu(e.dataset.t));
  ov.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{const i=+e.dataset.i;
-  if(tab==='in'){if(S.store.length>=STORE_MAX){toastOv('そうこが いっぱいだよ');return}const it=P.inv.splice(i,1)[0];it.eq=false;S.store.push(it)}
-  else{if(P.inv.length>=INV_MAX){toastOv('もちものが いっぱいだよ');return}P.inv.push(S.store.splice(i,1)[0])}
+  if(tab==='in'){if(S.store.length>=STORE_MAX){toastOv('そうこが いっぱいだよ');return}const it=P.inv.splice(i,1)[0];delete it.eq;const e=stk(it)&&S.store.find(o=>o.k===it.k);if(e)e.n=cnt(e)+cnt(it);else S.store.push(it)}
+  else{if(!addInv(S.store[i])){toastOv('もちものが いっぱいだよ');return}S.store.splice(i,1)}
   SE.get();save();storeMenu(tab)})}
 
 // ============ えがく ============
@@ -705,7 +710,84 @@ function drawHero(S2,t,tm){const[sx,sy]=S2(P.dx+(P.bx||0),P.dy+(P.by||0));const 
  const b=(moving?Math.floor(tm*10)%2:Math.floor(tm*2)%2)?-t/16:0;shadow(sx+t/2,sy+t*.92,t);const[s,f]=heroImg();img(s,sx,sy+b,t,t,f);
  if(P.sleep>0)txt('Zz',sx+t*.85,sy+t*.05,t*.35,'#fff')}
 
-function render(now){requestAnimationFrame(render);const dt=Math.max(0,Math.min(.05,(now-last)/1000))||.016;last=now;const tm=now/1000;
+// ============ BGM（わがっき） ============
+const YO=[0,2,5,7,9],IN=[0,1,5,7,8];
+const SONGS={
+ title:{bpm:76,root:62,sc:YO,tr:[
+  ['shaku',0,'4 - - - 3 - 2 - 1 - - - 2 - - - 4 - 5 - 4 - 3 - 2 - - - - - - - 1 - 2 - 4 - 2 - 1 - 0 - -1 - - - 0 - - - - - - - . . . . . . . .'],
+  ['koto',-1,'0 2 4 5 4 2 0 2']]},
+ town:{bpm:108,root:67,sc:YO,tr:[
+  ['shami',0,'0 . 2 . 4 . 2 . 3 . 2 . 1 . 0 . 2 . 4 . 5 . 4 . 3 . 2 . 1 . . . 0 . 2 . 4 . 2 . 3 . 4 . 5 . 6 . 5 . 4 . 2 . 1 . 0 - - - . . . .'],
+  ['koto',-2,'0 . . . 2 . . . 3 . . . 2 . . .'],
+  ['taiko',0,'x . . . . . x . x . . . . . . .'],['tsuzu',0,'. . . . x . . . . . . . x . x .']]},
+ cave:{bpm:84,root:57,sc:IN,tr:[
+  ['koto',0,'0 . 1 . 2 . 1 . 0 . 1 . 3 . 2 .'],
+  ['shaku',1,'4 - - - 3 - - - 2 - 1 - 2 - - - . . . . . . . . . . . . . . . . 2 - 3 - 4 - 5 - 4 - - - 3 - - - . . . . . . . . . . . . . . . .'],
+  ['taiko',0,'x . . . . . . . x . . . . . . .']]},
+ bamboo:{bpm:92,root:64,sc:YO,tr:[
+  ['shaku',0,'4 - - - 5 - 4 - 2 - - - 1 - - - 2 - 4 - 5 - 7 - 6 - - - - - - - 5 - 4 - 2 - 4 - 2 - 1 - 0 - - - 1 - 2 - 1 - 0 - -1 - - - - - - -'],
+  ['koto',-1,'0 4 2 4 0 4 2 4 1 4 3 4 1 4 3 4'],['tsuzu',0,'. . . . x . . . . . . . x . . x']]},
+ castle:{bpm:116,root:60,sc:IN,tr:[
+  ['shami',0,'0 0 1 . 3 . 2 1 0 . . . 3 2 1 . 0 0 1 . 3 . 5 . 4 3 2 . 1 . . . 5 . 4 . 3 . 2 . 3 . 2 . 1 . 0 . 1 1 2 . 3 . 4 . 3 2 1 . 0 . . .'],
+  ['koto',-2,'0 . 0 . 0 . 0 . -1 . -1 . -1 . -1 .'],
+  ['taiko',0,'x . . x . . x . x . x . x . . .'],['tsuzu',0,'. . x . . . . . . . x . . . x .']]},
+ ice:{bpm:72,root:69,sc:IN,tr:[
+  ['bell',1,'0 . . . 2 . . . 4 . . . 3 . . . 2 . . . 1 . . . 0 . . . . . . .'],
+  ['koto',0,'0 2 4 2 1 3 5 3']]},
+ yomi:{bpm:96,root:50,sc:IN,tr:[
+  ['koto',-1,'0 . . . 0 . . . 1 . . . 0 . . .'],
+  ['shaku',1,'1 - - - 0 - - - -1 - - - 0 - - - 2 - 1 - 0 - - - 1 - - - - - - -'],
+  ['taiko',0,'x . . . x . . . x . . x x . . .']]},
+ rest:{bpm:80,root:62,sc:YO,tr:[
+  ['koto',0,'0 2 4 2 3 2 1 2 0 2 4 5 4 2 1 2'],
+  ['shaku',1,'2 - - - 1 - 0 - 1 - - - - - - - 2 - 4 - 3 - 2 - 1 - - - 0 - - -']]},
+ boss:{bpm:140,root:57,sc:IN,tr:[
+  ['shami',1,'0 1 0 . 3 2 1 . 0 1 0 . 5 4 3 . 2 3 2 . 5 4 3 . 2 1 0 . -1 . . .'],
+  ['koto',-1,'0 0 . 0 0 . 1 . 0 0 . 0 2 . 1 .'],
+  ['taiko',0,'x . x . x . x x x . x . x . x x'],['tsuzu',0,'. . . x . . . . . . . x . . x .']]}};
+for(const s of Object.values(SONGS))s.tr=s.tr.map(([i,o,p])=>({i,o,p:p.trim().split(/\s+/)}));
+let NOISE=null;
+function noiseBuf(){if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NOISE}
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function osc(type,f,t,end,dst){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dst);o.start(t);o.stop(end);return o}
+function noise(t,len,dst,type,freq){const s=AC.createBufferSource();s.buffer=noiseBuf();const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=freq;s.connect(fl).connect(dst);s.start(t);s.stop(t+len)}
+function inst(name,t,f,d,out){const g=AC.createGain();g.connect(out);
+ if(name==='koto'){const dec=Math.max(.5,d*1.3);env(g,t,.004,.32,dec);const o=osc('triangle',f*1.012,t,t+dec+.1,g);o.frequency.exponentialRampToValueAtTime(f,t+.04);const g2=AC.createGain();g2.gain.value=.35;g2.connect(g);osc('sine',f*2,t,t+dec,g2)}
+ else if(name==='shami'){const dec=Math.min(.35,d+.1);env(g,t,.003,.22,dec);const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(900,t+dec);lp.connect(g);osc('sawtooth',f,t,t+dec+.05,lp);noise(t,.02,g,'highpass',3000)}
+ else if(name==='shaku'){const end=t+d+.18;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.09);g.gain.setValueAtTime(.2,t+Math.max(.1,d-.05));g.gain.exponentialRampToValueAtTime(0.0001,end);
+  const o=osc('sine',f,t,end,g);const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.012,t+.35);l.connect(lg).connect(o.frequency);l.start(t);l.stop(end);
+  const ng=AC.createGain();ng.gain.value=.035;ng.connect(g);noise(t,d+.15,ng,'bandpass',f*2)}
+ else if(name==='bell'){env(g,t,.002,.18,1.6);osc('sine',f,t,t+1.7,g);const g2=AC.createGain();g2.gain.value=.3;g2.connect(g);osc('sine',f*2.76,t,t+.8,g2)}
+ else if(name==='taiko'){env(g,t,.003,.7,.45);const o=osc('sine',95,t,t+.5,g);o.frequency.exponentialRampToValueAtTime(48,t+.35);const ng=AC.createGain();env(ng,t,.002,.25,.08);ng.connect(out);noise(t,.1,ng,'lowpass',600)}
+ else if(name==='tsuzu'){env(g,t,.002,.35,.16);const o=osc('sine',420,t,t+.2,g);o.frequency.exponentialRampToValueAtTime(260,t+.12);const ng=AC.createGain();env(ng,t,.001,.12,.04);ng.connect(out);noise(t,.05,ng,'highpass',2500)}}
+const BGM={cur:null,song:null,step:0,next:0,g:null,timer:null};
+function bgmStop(){if(BGM.g&&AC){const o=BGM.g;o.gain.setTargetAtTime(0,AC.currentTime,.12);setTimeout(()=>{try{o.disconnect()}catch(e){}},900)}BGM.g=null;BGM.song=null;BGM.cur=null}
+function bgmPlay(name){if(BGM.cur===name)return;if(!AC||!soundOn)return;bgmStop();BGM.cur=name;
+ const g=AC.createGain();g.gain.value=0.0001;g.connect(AC.destination);g.gain.setTargetAtTime(.13,AC.currentTime+.15,.35);BGM.g=g;BGM.song=SONGS[name];BGM.step=0;BGM.next=AC.currentTime+.2;
+ if(!BGM.timer)BGM.timer=setInterval(bgmTick,30)}
+function bgmTick(){if(!AC||!BGM.song||!BGM.g||AC.state!=='running')return;const s=BGM.song,dt=60/s.bpm/2;
+ if(BGM.next<AC.currentTime-.3)BGM.next=AC.currentTime+.05;
+ while(BGM.next<AC.currentTime+.18){const t=BGM.next;
+  for(const tr of s.tr){const L=tr.p.length,tok=tr.p[BGM.step%L];
+   if(tok==='x')inst(tr.i,t,0,dt,BGM.g);
+   else if(tok!=='.'&&tok!=='-'){let h=1;while(tr.p[(BGM.step+h)%L]==='-'&&h<L)h++;const n=+tok,oct=Math.floor(n/5)+tr.o,deg=((n%5)+5)%5;inst(tr.i,t,mf(s.root+s.sc[deg]+12*oct),dt*h,BGM.g)}}
+  BGM.step++;BGM.next+=dt}}
+function bgmWant(){if(!$('#title').hidden)return 'title';if(G.mode!=='dun')return 'town';if(G.rest)return 'rest';
+ if(G.mons&&G.mons.some(m=>m.hp>0&&MD[m.k].boss&&m.awake&&vis[iI(m.x,m.y)]))return 'boss';return ['cave','bamboo','castle','ice','yomi'][thi()]}
+function bgmUpdate(){if(!AC||!soundOn){if(BGM.cur)bgmStop();return}const w=bgmWant();if(w!==BGM.cur)bgmPlay(w)}
+function lvupFanfare(){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+.03,out=AC.createGain();out.gain.value=.24;out.connect(AC.destination);
+ if(BGM.g){BGM.g.gain.setTargetAtTime(.025,AC.currentTime,.04);BGM.g.gain.setTargetAtTime(.13,AC.currentTime+1.7,.3)}
+ const f=m=>mf(m);
+ inst('taiko',t,0,.2,out);inst('taiko',t+.16,0,.2,out);
+ [74,76,79,81,83].forEach((m,i)=>inst('koto',t+.34+i*.075,f(m),.12,out));
+ inst('taiko',t+.74,0,.3,out);inst('tsuzu',t+.74,0,.2,out);
+ inst('koto',t+.74,f(86),.9,out);inst('koto',t+.76,f(81),.9,out);inst('koto',t+.78,f(74),.9,out);inst('bell',t+.74,f(86),1,out);inst('bell',t+.9,f(93),1,out);
+ inst('tsuzu',t+1.02,0,.15,out);inst('taiko',t+1.2,0,.3,out);setTimeout(()=>{try{out.disconnect()}catch(e){}},3500)}catch(e){}}
+addEventListener('pointerdown',()=>{initAudio();bgmUpdate()},true);
+addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+
+function render(now){requestAnimationFrame(render);bgmUpdate();const dt=Math.max(0,Math.min(.05,(now-last)/1000))||.016;last=now;const tm=now/1000;
  if(!VW){resize();if(!VW)return}
  const town=G.mode==='town';
  TS=Math.max(32,Math.floor(VW/(town?12:11)/16)*16);const t=TS;
@@ -836,7 +918,7 @@ function titleSetup(){const cont=$('#tCont'),nw=$('#tNew');cont.disabled=!had;co
  nw.onclick=()=>{if(!had){startGame(true);return}
   dlg('<h2>はじめから</h2><p>いまの きろくは きえてしまうよ。<br>ほんとうに はじめから？</p>',[['はじめから',()=>{resetAll();startGame(true)},'hot'],['やめる',null,'sub']])}}
 $('#tBuild').textContent='版 '+((window.PWA&&PWA.build)||APP.build);
-window.__app={store,get G(){return G},get P(){return P},get S(){return S},act,swing,invMenu,busy,closeOv,IT,mkItem,gearDiff,pickupHere,itemActs,shopMenu,storeMenu,msg};
+window.__app={store,get G(){return G},get P(){return P},get S(){return S},act,swing,invMenu,busy,closeOv,IT,mkItem,gearDiff,BGM,goFloor,pickupHere,itemActs,shopMenu,storeMenu,msg};
 titleSetup();requestAnimationFrame(titleDraw);
 requestAnimationFrame(render);
 window.__G=()=>({G,P,S});window.__dbg={goFloor,useItem,throwIt,zap,HERO,MSPR,ISPR};
