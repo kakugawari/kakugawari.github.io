@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f3e6cf">
+<title>おすべりジャンプ２</title>
+<meta name="claude:search" content="横スクロールのジャンプアクションゲーム第二弾。水の中や おばけやしき、雪山、火山、空とぶ船のステージと、ワールドごとにちがうボス、わかれ道とひみつのゴールがある大きなマップ。かぶとをかぶった侍を画面下のボタンで動かし、敵をふんで倒し、ブロックをたたいて小判やパワーアップを集め、旗までたどりつく。ワールドマップ、ボス戦、土管のひみつ部屋つき。明るい絵本風のポップな見た目。">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+ <div id="game"><canvas id="cv"></canvas></div>
+ <div id="pad">
+  <div id="dpad"><div class="dk" id="kl">◀</div><div class="dk" id="kr">▶</div><div class="dk" id="kd">▼</div></div>
+  <div id="btns"><div class="bt" id="bb">おすべり</div><div class="bt" id="ba">ジャンプ</div></div>
+ </div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
