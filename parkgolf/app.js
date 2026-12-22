@@ -165,7 +165,7 @@ const ro=new ResizeObserver(resize);ro.observe($('stage'));resize();
 const SHS=(typeof Shell!=='undefined'&&Shell.createStore)?Shell.createStore({app:'parkgolf',defaults:{kv:{}}}):null;
 const store=SHS?{get(k,d){const v=SHS.data.kv[k];return v===undefined?d:v},set(k,v){SHS.data.kv[k]=v;SHS.save()}}:{get(k,d){try{const v=localStorage.getItem('pg1-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pg1-'+k,JSON.stringify(v))}catch(e){}}};
 const S={mode:'title',phase:'idle',hi:0,H:null,ball:{x:0,y:0,vx:0,vy:0},start:{x:0,y:0},aim:Math.PI/2,L:0,swT:0,strokes:0,scores:[],shots:[],hints:3,
- showSlope:store.get('slope',true),whole:false,trail:[],hint:null,onBrush:false,startBrush:false,acc:0,t:0,pracSlope:0,pracD:5,pracLog:[],busy:false};
+ showSlope:store.get('slope',true),whole:false,trail:[],hint:null,onBrush:false,startBrush:false,acc:0,t:0,pracSlope:0,pracD:5,pracLog:[],busy:false,vs:null,cpu:null,gen:0,holeOver:false,turnT:0,turnNext:null,lv:store.get('cpulv','mid')};
 const cam={x:0,y:-2,z:1.5,yaw:Math.PI/2,pitch:.3,F:500};
 const rnd=(()=>{let s=12345;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
 
@@ -182,18 +182,20 @@ ruler.insertAdjacentHTML('beforeend',[...Array(11)].map((_,i)=>`<div class="tk" 
 function setMeter(L){const p=Math.min(100,L/LMAX*100);const z=S.zone;$('zone').classList.toggle('in',!!z&&L>=z[0]&&L<=z[1]);$('fill').style.width=p+'%';$('head').style.left=p+'%';$('lval').innerHTML=Math.round(L*100)+'<small>cm</small>'}
 function updHud(){
  const H=S.H;
+ const V=S.mode==='play'&&S.vs;$('strokes').hidden=!!V;$('vsbar').hidden=!V;$('pad').classList.toggle('cpu',cpuTurn());
+ if(V){const h=V.p.map((p,i)=>{const n=i===V.cur?S.strokes:p.strokes;return`<div class="${i===V.cur?'now':''}">${dot(p)}<b>${p.name}</b><span>${n}だ</span><small>合計${total(p)+(S.holeOver?0:n)}</small></div>`}).join('');if($('vsbar').innerHTML!==h)$('vsbar').innerHTML=h}
  if(S.mode==='play'&&H){$('hinfo').textContent=`ホール${S.hi+1}/9・パー${H.par}・${H.len}m`;$('strokes').textContent=S.strokes+'だ'}
  else if(S.mode==='prac'){$('hinfo').textContent=`きょりかん練習・${['たいら','のぼり','くだり','よこ'][S.pracSlope]}`;$('strokes').textContent='目標 '+S.pracD+'m'}
  else{$('hinfo').textContent='パークゴルフ';$('strokes').textContent=''}
  $('bHint').textContent='ヒント'+(S.mode==='play'?S.hints:'');
- $('bHint').disabled=S.mode!=='play'||S.hints<=0;$('bCard').disabled=S.mode!=='play';
+ $('bHint').disabled=S.mode!=='play'||S.hints<=0||cpuTurn();$('bCard').disabled=S.mode!=='play';
  $('bSlope').classList.toggle('on',S.showSlope);$('bWhole').classList.toggle('on',S.whole);
  const can=S.phase==='aim'&&!S.busy;$('pad').classList.toggle('off',!(can||S.phase==='swing'));$('left').disabled=!can;$('right').disabled=!can;
 }
 let coachTimer=0;
 function say(html,ms){$('ctext').innerHTML=html;$('coach').hidden=false;clearTimeout(coachTimer);coachTimer=setTimeout(()=>$('coach').hidden=true,ms||11000)}
 $('coach').addEventListener('click',()=>$('coach').hidden=true);
-let msgTimer=0;function flash(t){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.classList.remove('on'),1400)}
+let msgTimer=0;function flash(t,col){const m=$('msg');m.textContent=t;m.style.color=col||'';m.classList.add('on');clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.classList.remove('on'),1400)}
 function cupIn(t,sub){const e=$('cupin'),cs=['#ffe14a','#ff7a1f','#8dff3a','#ff3d9e','#2ad8ff','#fff'];let h=`<span class="w">${t}</span>`+(sub?`<span class="s">${sub}</span>`:'');
  for(let i=0;i<16;i++){const a=i/16*Math.PI*2+Math.random()*.3,r=90+Math.random()*70;h+=`<i style="background:${cs[i%cs.length]};--x:${(Math.cos(a)*r).toFixed(0)}px;--y:${(Math.sin(a)*r*.75).toFixed(0)}px;animation-delay:${(Math.random()*.12).toFixed(2)}s"></i>`}
  e.innerHTML=h;e.hidden=false;S.cupInOn=true;placeCupIn()}
@@ -206,14 +208,17 @@ const ART_BRUSH=`<svg class="art" viewBox="0 0 400 120" aria-hidden="true" style
 function show(html,sheet){hideCupIn();$('card').innerHTML=html;$('ov').className=sheet?'sheet':'';$('ov').hidden=false;$('card').scrollTop=0}
 function hide(){$('ov').hidden=true}
 function scoreTable(){
- const sc=S.scores,pars=HOLES.map(h=>h.par);
+ const pars=HOLES.map(h=>h.par);
+ if(S.vs){const cells=p=>HOLES.map((h,i)=>{const v=p.scores[i];return`<td class="${v==null?'':v<h.par?'d':v>h.par?'u':''}">${v==null?'':v}</td>`}).join('');
+  return`<table class="sc"><tr><th>ホール</th>${HOLES.map((h,i)=>`<th>${i+1}</th>`).join('')}<th>計</th></tr><tr><td>パー</td>${pars.map(p=>`<td>${p}</td>`).join('')}<td>24</td></tr>${S.vs.p.map(p=>`<tr><td>${dot(p)}${p.name}</td>${cells(p)}<td><b>${total(p)||''}</b></td></tr>`).join('')}</table><p class="sub">緑はパーより少なく、赤は多かったホール。</p>`}
+ const sc=S.scores;
  let tot=0,pt=0;const cells=HOLES.map((h,i)=>{const v=sc[i];if(v!=null){tot+=v;pt+=h.par}const c=v==null?'':v<h.par?'d':v>h.par?'u':'';return`<td class="${c}">${v==null?'':v}</td>`}).join('');
  return`<table class="sc"><tr><th>ホール</th>${HOLES.map((h,i)=>`<th>${i+1}</th>`).join('')}<th>計</th></tr><tr><td>パー</td>${pars.map(p=>`<td>${p}</td>`).join('')}<td>24</td></tr><tr><td>だすう</td>${cells}<td><b>${tot||''}</b></td></tr></table><p class="sub">ここまで ${tot}だ(${plus(tot-pt)})。緑はパーより少なく、赤は多かったホール。</p>`;
 }
 function titleScreen(){
- S.mode='title';S.phase='idle';if(!S.H){S.H=build(HOLES[0]);decorate(S.H);S.ball={x:0,y:0,vx:0,vy:0}}S.whole=false;snapCam();updHud();
+ S.mode='title';S.phase='idle';S.vs=null;S.cpu=null;S.gen++;if(!S.H){S.H=build(HOLES[0]);decorate(S.H);S.ball={x:0,y:0,vx:0,vy:0}}S.whole=false;snapCam();updHud();
  const best=store.get('best',null);
- show(`${ART_TITLE}<h1>パークゴルフ</h1><p>クラブは木のクラブ1本。ボールは直径6cm、カップは直径約21cm。9ホール・パー24。振り幅で距離をつくろう。ゲージの黄色い枠が目安。</p>${best?`<p class="sub">ベスト: ${best}だ(${plus(best-24)})</p>`:''}<div class="btns"><button class="pri" data-a="round">9ホールであそぶ</button><button data-a="prac">きょりかん練習</button><button data-a="tips">上達のコツ</button></div><h3>あそびかた</h3><ul class="sub"><li>コースを左右になぞると、ねらいの向きが変わる。行きたい場所をタップしてもいい。ものさしの横の ◀ ▶ で細かく合わせる。</li><li>「かたむき」をオンにすると、グリーンにます目が出て、白い点が低いほうへ流れる。</li><li>下の赤いスイングエリアに指をおいて下へ引くと振りかぶる。引いた長さが振り幅になる。</li><li>ゲージの黄色い枠は、カップを少し過ぎる振り幅の目安。</li><li>そのまま上へはらうと打ち抜く。まっすぐ上へはらうと、まっすぐ転がる。</li><li>はらう前に指をはなすと、打つのをやめられる。</li></ul>`);
+ show(`${ART_TITLE}<h1>パークゴルフ</h1><p>クラブは木のクラブ1本。ボールは直径6cm、カップは直径約21cm。9ホール・パー24。振り幅で距離をつくろう。ゲージの黄色い枠が目安。</p>${best?`<p class="sub">ベスト: ${best}だ(${plus(best-24)})</p>`:''}<div class="btns"><button class="pri" data-a="round">9ホールであそぶ</button><button class="vsgo" data-a="vs">対戦する（ふたり・CPU）</button><button data-a="prac">きょりかん練習</button><button data-a="tips">上達のコツ</button></div><h3>あそびかた</h3><ul class="sub"><li>コースを左右になぞると、ねらいの向きが変わる。行きたい場所をタップしてもいい。ものさしの横の ◀ ▶ で細かく合わせる。</li><li>「かたむき」をオンにすると、グリーンにます目が出て、白い点が低いほうへ流れる。</li><li>下の赤いスイングエリアに指をおいて下へ引くと振りかぶる。引いた長さが振り幅になる。</li><li>ゲージの黄色い枠は、カップを少し過ぎる振り幅の目安。</li><li>そのまま上へはらうと打ち抜く。まっすぐ上へはらうと、まっすぐ転がる。</li><li>はらう前に指をはなすと、打つのをやめられる。</li></ul>`);
 }
 function tipsScreen(){
  show(`<h2>上達のコツ</h2><p class="sub">パークゴルフやゴルフのパットでよく言われる考え方です。</p>
@@ -233,19 +238,99 @@ function tipsScreen(){
 }
 function holeIntro(){
  const H=S.H;
- show(`<p class="sub">ホール ${S.hi+1} / 9</p><h2>${H.n}</h2><p class="big">パー${H.par} ・ ${H.len}m</p><div class="btns"><button class="pri" data-a="go">スタート</button></div>`,true);
+ show(`<p class="sub">ホール ${S.hi+1} / 9</p><h2>${H.n}</h2><p class="big">パー${H.par} ・ ${H.len}m</p>${S.vs?`<p>${dot(me())}${me().name}から打つ</p>`:''}<div class="btns"><button class="pri" data-a="go">スタート</button></div>`,true);
 }
 function pracIntro(){
- S.mode='prac';S.phase='idle';updHud();
+ S.mode='prac';S.phase='idle';S.vs=null;S.cpu=null;S.gen++;updHud();
  const names=['たいら','のぼり','くだり','よこ'];
  show(`<h2>きょりかん練習</h2><p>グリーンの上で、カップまでの距離を打ち分ける練習。何cm振ると何m転がるか、自分の基準を作ろう。</p><p class="sub">かたむき</p><div class="btns two">${names.map((n,i)=>`<button data-a="ps${i}" class="${S.pracSlope===i?'sel':''}">${n}</button>`).join('')}</div><div class="btns"><button class="pri" data-a="pgo">はじめる</button><button data-a="title">もどる</button></div>`);
 }
 
+// ---------- 対戦 (ふたりで交代 / CPU) ----------
+// 打つ順はパークゴルフと同じ: 1打目は前のホールで打数が少なかった人から。そのあとはカップから遠い人から
+const CPU_LV={weak:{n:'よわい',a:2,d:.045},mid:{n:'ふつう',a:1.4,d:.03},strong:{n:'つよい',a:.9,d:.02}};
+const me=()=>S.vs?S.vs.p[S.vs.cur]:null;
+const cpuTurn=()=>!!(S.vs&&S.mode==='play'&&me().cpu);
+const aiming=()=>S.phase==='aim'||S.phase==='swing'||S.phase==='cpu';
+const total=p=>p.scores.reduce((a,b)=>a+b,0);
+function startVs(cpu){
+ const mk=(name,col,isCpu)=>({name,col,cpu:isCpu,ball:{x:0,y:0},strokes:0,scores:[],hints:3,done:false,brush:true});
+ S.vs={cpu,p:cpu?[mk('あなた',BCOL[0],false),mk('CPU',BCOL[4],true)]:[mk('1P',BCOL[0],false),mk('2P',BCOL[4],false)],cur:0,honor:[0,1]};
+ S.mode='play';S.shots=[];loadHole(0);
+}
+function vsSave(){const p=me();p.ball={x:S.ball.x,y:S.ball.y};p.strokes=S.strokes;p.hints=S.hints;p.brush=S.onBrush}
+function vsLoad(i){const V=S.vs;V.cur=i;const p=V.p[i];S.ball={x:p.ball.x,y:p.ball.y,vx:0,vy:0};S.strokes=p.strokes;S.hints=p.hints;S.ballCol=p.col;S.onBrush=p.brush;S.hint=null;S.trail=[];aimAtCup()}
+function vsNext(){
+ const V=S.vs,c=S.H.cup,rest=V.honor.filter(i=>!V.p[i].done);if(!rest.length)return null;
+ const tee=rest.find(i=>V.p[i].strokes===0);if(tee!=null)return tee;
+ const far=i=>Math.hypot(c.x-V.p[i].ball.x,c.y-V.p[i].ball.y);
+ return rest.reduce((a,i)=>far(i)>far(a)+1e-9?i:a,rest[0]);
+}
+function startTurn(i,quiet){
+ vsLoad(i);const p=me();S.phase=p.cpu?'cpu':'aim';
+ if(!quiet)flash(p.name+'のばん',p.col[0]);
+ if(p.cpu)cpuThink();
+ updHud();
+}
+// 打った球が止まった(カップ・OBのあとも) → 次の人へ
+function vsAfterShot(holed){
+ const p=me();vsSave();
+ if(holed)p.done=true;
+ else if(p.strokes>=S.H.par+5){p.done=true;flash(`${p.name}は ${p.strokes}だで おわり`,p.col[0])}
+ const nx=vsNext();
+ if(nx===S.vs.cur){startTurn(nx,true);return}
+ if(nx==null&&holed){vsHoleEnd();return}
+ S.phase='turn';S.turnT=0;S.turnNext=nx;updHud();
+}
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function cpuThink(){
+ const H=S.H,b=S.ball,gen=S.gen,job={t:0,stage:'think',plan:null},lv=CPU_LV[S.vs.cpu]||CPU_LV.mid;S.cpu=job;
+ const miss=(a,L)=>({a:a+gauss()*lv.a*Math.PI/180,L:Math.max(.005,Math.min(LMAX,L*(1+gauss()*lv.d)))});
+ // ゲームをやめたら(タイトルに戻るなど)、考えるのも打ち切る
+ const pause=()=>new Promise((ok,ng)=>setTimeout(()=>gen===S.gen?ok():ng(new Error('cancel')),0));
+ pause().then(()=>planShot(H,b.x,b.y,pause)).then(best=>{job.plan=miss(best.a,best.L)}).catch(e=>{
+  if(gen!==S.gen)return;console.error(e);const z=zoneOf(H,b.x,b.y);job.plan=miss(Math.atan2(H.cup.y-b.y,H.cup.x-b.x),(z[0]+z[1])/2)});
+}
+// CPUの手番: 考える → 向きを合わせる → 振りかぶる → 打つ (見ていてわかる速さで)
+function cpuStep(dt){
+ const c=S.cpu;if(!c)return;c.t+=dt;const ease=k=>k*k*(3-2*k);
+ if(c.stage==='think'){if(c.plan&&c.t>=.9){c.stage='aim';c.t=0;c.a0=S.aim;c.da=Math.atan2(Math.sin(c.plan.a-S.aim),Math.cos(c.plan.a-S.aim))}}
+ else if(c.stage==='aim'){S.aim=c.a0+c.da*ease(Math.min(1,c.t/.6));if(c.t>=.8){c.stage='back';c.t=0}}
+ else{S.L=c.plan.L*ease(Math.min(1,c.t/.8));setMeter(S.L);if(c.t>=1){S.L=c.plan.L;setMeter(S.L);S.face=0;S.cpu=null;strike()}}
+}
+const dot=p=>`<i class="bd" style="background:${p.col[0]}"></i>`;
+function vsHoleEnd(){
+ const V=S.vs,H=S.H,par=HOLES.slice(0,S.hi+1).reduce((a,h)=>a+h.par,0);
+ S.phase='done';S.holeOver=true;V.p.forEach(p=>p.scores[S.hi]=p.strokes);updHud();
+ const[a,b]=V.p,win=a.strokes===b.strokes?null:a.strokes<b.strokes?a:b;
+ if(win)V.honor=win===a?[0,1]:[1,0];
+ const row=p=>`<p class="big">${dot(p)}${p.name}　${p.strokes}だ <span class="sub">${p.ball.x===H.cup.x&&p.ball.y===H.cup.y?scoreName(p.strokes,H.par):'ギブアップ'} ・ 合計${total(p)}だ(${plus(total(p)-par)})</span></p>`;
+ const lastHole=S.hi===HOLES.length-1;
+ show(`<p class="sub">ホール ${S.hi+1} ・ パー${H.par}</p><h2>${win?win.name+'のホール！':'ひきわけ'}</h2>${row(a)}${row(b)}<div class="btns"><button class="pri" data-a="${lastHole?'end':'next'}">${lastHole?'けっかを見る':'つぎのホールへ'}</button><button data-a="card">スコアカード</button></div>`);
+}
+function vsRoundEnd(){
+ const[a,b]=S.vs.p,ta=total(a),tb=total(b),win=ta===tb?null:ta<tb?a:b;
+ show(`<h2>${win?win.name+'のかち！':'ひきわけ！'}</h2><p class="big">${dot(a)}${a.name} ${ta}だ　${dot(b)}${b.name} ${tb}だ</p>${scoreTable()}<div class="btns two"><button class="pri" data-a="vsagain">もういちど</button><button data-a="title">タイトル</button></div>`);
+}
+function vsScreen(){
+ const lv=S.lv;
+ show(`<h2>対戦</h2><p>9ホールの打数の合計が少ないほうが勝ち。1打目は前のホールで打数が少なかった人から、そのあとはカップから遠い人から打つ。球どうしはぶつからない。</p><div class="vsbox duo"><h3>ふたりで（1台を交代で）</h3><p class="sub">${dot({col:BCOL[0]})}1P はオレンジ、${dot({col:BCOL[4]})}2P は水色の球。</p><div class="btns"><button class="pri" data-a="vs2">ふたりで対戦</button></div></div><div class="vsbox cpu"><h3>CPUと</h3><div class="btns three">${Object.entries(CPU_LV).map(([k,v])=>`<button data-a="lv${k}" class="${lv===k?'sel':''}">${v.n}</button>`).join('')}</div><div class="btns"><button class="pri" data-a="vscpu">CPUと対戦</button></div></div><div class="btns"><button data-a="title">もどる</button></div>`);
+}
+function drawOtherBall(p,q){
+ const z=hv(p.ball.x,p.ball.y),cen=P(p.ball.x,p.ball.y,z+1.3*BALL_R),gp=pj(q);if(!cen)return;
+ const r=Math.max(3.5,Math.min(40,1.3*BALL_R*cam.F/q[2])),y=Math.min(cen[1],gp[1]-r*.6);ctx.globalAlpha=q[2]<1?.45:1;
+ ctx.fillStyle='rgba(0,30,0,.35)';ctx.beginPath();ctx.ellipse(gp[0]+r*.3,gp[1],r*1.05,Math.max(1,r*.35),0,0,7);ctx.fill();
+ const g=ctx.createRadialGradient(cen[0]-r*.35,y-r*.4,r*.1,cen[0],y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.28,p.col[0]);g.addColorStop(1,p.col[1]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(cen[0],y,r,0,7);ctx.fill();
+ ctx.font='800 12px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,30,0,.75)';ctx.strokeText(p.name,cen[0],y-r-3);ctx.fillStyle='#fff';ctx.fillText(p.name,cen[0],y-r-3);
+ ctx.globalAlpha=1;
+}
+
 // ---------- flow ----------
-function startRound(){S.mode='play';S.hi=0;S.scores=[];S.shots=[];S.hints=3;loadHole(0)}
+function startRound(){S.vs=null;S.mode='play';S.hi=0;S.scores=[];S.shots=[];S.hints=3;loadHole(0)}
 function loadHole(i){
- hideCupIn();S.hi=i;S.H=build(HOLES[i]);decorate(S.H);
- const H=S.H;S.ball={x:H.tee.x,y:H.tee.y,vx:0,vy:0};S.ballCol=pickCol();S.onBrush=true;S.strokes=0;S.hint=null;S.trail=[];
+ hideCupIn();S.gen++;S.cpu=null;S.busy=false;S.holeOver=false;S.hi=i;S.H=build(HOLES[i]);decorate(S.H);
+ const H=S.H;S.ball={x:H.tee.x,y:H.tee.y,vx:0,vy:0};S.ballCol=S.vs?S.ballCol:pickCol();S.onBrush=true;S.strokes=0;S.hint=null;S.trail=[];
+ if(S.vs){const V=S.vs;V.p.forEach(p=>{p.ball={x:H.tee.x,y:H.tee.y};p.strokes=0;p.done=false;p.brush=true});V.cur=V.honor[0];S.ballCol=me().col;S.hints=me().hints}
  S.aim=Math.atan2(H.cup.y-H.tee.y,H.cup.x-H.tee.x);S.phase='intro';S.L=0;setMeter(0);$('coach').hidden=true;
  snapCam();updHud();holeIntro();
 }
@@ -271,8 +356,9 @@ function endShot(res){
  b.vx=b.vy=0;
  if(S.mode==='prac'){const roll=Math.hypot(b.x-st.x,b.y-st.y);if(res==='cup'){S.phase='sink';S.sinkT=0;sfx.cup();cupIn('カップイン！',`${Math.round(sh.L*100)}cm → ${roll.toFixed(1)}m`);S.afterSink=()=>pracResult(sh,res,roll);return}return pracResult(sh,res,roll)}
  S.shots.push(sh);
- if(res==='cup'){S.phase='sink';S.sinkT=0;sfx.cup();const d=S.strokes-H.par;cupIn(S.strokes===1?'ホールインワン！':'カップイン！',d<=-2?'イーグル！':d===-1?'バーディー！':d===0?'パー':d===1?'ボギー':S.strokes+'だ');S.afterSink=()=>finishHole(false);}
+ if(res==='cup'){S.phase='sink';S.sinkT=0;sfx.cup();const d=S.strokes-H.par;const nm=d<=-2?'イーグル！':d===-1?'バーディー！':d===0?'パー':d===1?'ボギー':S.strokes+'だ';cupIn(S.strokes===1?'ホールインワン！':'カップイン！',S.vs?me().name+'・'+nm:nm);S.afterSink=S.vs?()=>vsAfterShot(true):()=>finishHole(false);}
  else if(sh.pen){S.strokes++;S.phase='pen';S.penT=0;if(res==='water')sfx.splash();flash(res==='water'?'池ポチャ +1':'OB +1')}
+ else if(S.vs){aimAtCup();vsAfterShot(false);return}
  else{S.phase='aim';aimAtCup();checkLimit()}
  updHud();
 }
@@ -323,10 +409,10 @@ async function runHint(){
  if(S.mode!=='play'||S.phase!=='aim'||S.hints<=0||S.busy)return;
  S.hints--;S.busy=true;updHud();say('キャディがラインを読んでいます…',20000);
  await new Promise(r=>setTimeout(r,40));
- const H=S.H,b=S.ball,base=Math.atan2(H.cup.y-b.y,H.cup.x-b.x),D=Math.hypot(H.cup.y-b.y,H.cup.x-b.x);
+ const gen=S.gen,H=S.H,b=S.ball,base=Math.atan2(H.cup.y-b.y,H.cup.x-b.x),D=Math.hypot(H.cup.y-b.y,H.cup.x-b.x);
  const best=await planShot(H,b.x,b.y,()=>new Promise(q=>setTimeout(q,0)));
  S.busy=false;
- if(S.phase!=='aim'){updHud();return}
+ if(S.phase!=='aim'||gen!==S.gen){updHud();return}
  S.aim=best.a;
  if(best.r.cup){S.hint={x:b.x+Math.cos(best.a)*D,y:b.y+Math.sin(best.a)*D};say('<b>キャディ</b>: 黄色の印のほうをねらおう。向きは合わせておいた。',8000)}
  else{S.hint={x:best.r.x,y:best.r.y};say('<b>キャディ</b>: 黄色の印のあたりに止めよう。向きは合わせておいた。',8000)}
@@ -342,10 +428,13 @@ function update(dt){
    if(r!=='roll'||S.rollT>40){endShot(r==='roll'?'stop':r);break}}
   const l=S.trail[S.trail.length-1];if(S.phase==='roll'&&Math.hypot(S.ball.x-l[0],S.ball.y-l[1])>.15)S.trail.push([S.ball.x,S.ball.y]);
  }else if(S.phase==='sink'){S.sinkT+=dt;if(S.sinkT>2.1){S.phase='done';hideCupIn();const f=S.afterSink;S.afterSink=null;(f||(()=>finishHole(false)))()}}
- else if(S.phase==='pen'){S.penT+=dt;if(S.penT>1.4){S.ball.x=S.start.x;S.ball.y=S.start.y;S.onBrush=S.startBrush;S.trail=[];S.phase='aim';aimAtCup();checkLimit();updHud()}}
+ else if(S.phase==='pen'){S.penT+=dt;if(S.penT>1.4){S.ball.x=S.start.x;S.ball.y=S.start.y;S.onBrush=S.startBrush;S.trail=[];if(S.vs){aimAtCup();vsAfterShot(false)}else{S.phase='aim';aimAtCup();checkLimit();updHud()}}}
+ // CPUと手番の交代は、メニューなどを開いている間は待つ
+ else if(S.phase==='cpu'){if($('ov').hidden)cpuStep(dt)}
+ else if(S.phase==='turn'){if($('ov').hidden&&(S.turnT+=dt)>1.1){if(S.turnNext==null)vsHoleEnd();else startTurn(S.turnNext)}}
  if(S.H&&S.mode!=='title'){
   const b=S.ball,H=S.H,d=Math.hypot(H.cup.x-b.x,H.cup.y-b.y);
-  if(S.phase==='aim'||S.phase==='swing'){const sl=(hgt(H,H.cup.x,H.cup.y)-hgt(H,b.x,b.y))/Math.max(d,1);const w=sl>.006?'のぼり':sl<-.006?'くだり':'たいら';setDist(`カップまで${d.toFixed(1)}m・${w}・${SURF_JA[surf(H,b.x,b.y)]||''}`)}
+  if(aiming()){const sl=(hgt(H,H.cup.x,H.cup.y)-hgt(H,b.x,b.y))/Math.max(d,1);const w=sl>.006?'のぼり':sl<-.006?'くだり':'たいら';setDist(`カップまで${d.toFixed(1)}m・${w}・${SURF_JA[surf(H,b.x,b.y)]||''}`)}
   else if(S.phase==='roll')setDist(`カップまで ${d.toFixed(1)}m`);
  }else setDist('');
 }
@@ -377,7 +466,7 @@ function overCam(o){
 function camTarget(){
  const H=S.H;if(!H)return;const b=S.ball;
  if(S.whole||S.phase==='intro'||S.mode==='title'){overCam(camT);return}
- if(S.phase==='aim'||S.phase==='swing'){aimCam(camT,b.x,b.y,S.aim,Math.hypot(H.cup.x-b.x,H.cup.y-b.y));return}
+ if(aiming()){aimCam(camT,b.x,b.y,S.aim,Math.hypot(H.cup.x-b.x,H.cup.y-b.y));return}
  if(S.phase==='roll'){
   const q=toCam(camT,b.x,b.y,hv(b.x,b.y));
   if(q[2]<.7){const sp=Math.hypot(b.vx,b.vy);aimCam(camT,b.x,b.y,sp>.1?Math.atan2(b.vy,b.vx):camT.yaw,3)}
@@ -644,7 +733,7 @@ function draw(){
  if(S.hint&&S.phase==='aim'){ctx.lineWidth=3;ground(S.hint.x,S.hint.y,.3+Math.sin(t*5)*.05,null,'#f2c230');const p=P(S.hint.x,S.hint.y,hv(S.hint.x,S.hint.y)),q=P(S.hint.x,S.hint.y,hv(S.hint.x,S.hint.y)+.6);if(p&&q){ctx.strokeStyle='#f2c230';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}}
  // aim dots
  const D=Math.hypot(c.x-b.x,c.y-b.y);
- if(S.phase==='aim'||S.phase==='swing'){const ca=Math.cos(S.aim),sa=Math.sin(S.aim),len=Math.max(1,Math.min(D*.85,9));ctx.fillStyle='#fff';
+ if(aiming()){const ca=Math.cos(S.aim),sa=Math.sin(S.aim),len=Math.max(1,Math.min(D*.85,9));ctx.fillStyle='#fff';
   for(let s=.15;s<=len;s+=s<2?.18:.3){const x=b.x+ca*s,y=b.y+sa*s,q=toCam(cam,x,y,hv(x,y)+.01);if(q[2]<NEAR)continue;const p=pj(q),r=Math.max(1.3,Math.min(4,.022*cam.F/q[2]));ctx.globalAlpha=.9-.6*s/len;ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.6,0,0,7);ctx.fill()}ctx.globalAlpha=1}
  // cup
  {const cz=hv(c.x,c.y),q=toCam(cam,c.x,c.y,cz);if(q[2]>NEAR){const p=pj(q),dh=Math.hypot(c.x-cam.x,c.y-cam.y),el=Math.atan2(cam.z-cz,dh),rx=Math.max(5,.95*CUP_R*cam.F/q[2]),ry=Math.max(1.6,rx*Math.sin(el));
@@ -656,7 +745,8 @@ function draw(){
  {const q=toCam(cam,c.x,c.y,hv(c.x,c.y));if(q[2]>NEAR)objs.push([q[2]-.01,()=>drawPin(q)])}
  if(H.mat){const q=toCam(cam,H.tee.x,H.tee.y,hv(H.tee.x,H.tee.y));if(q[2]>NEAR)objs.push([q[2]+.02,()=>drawBrush()])}
  {const q=toCam(cam,b.x,b.y,hv(b.x,b.y));if(q[2]>NEAR)objs.push([q[2],()=>drawBall(q)])}
- if(S.phase==='aim'||S.phase==='swing'){const back=1.3*BALL_R+.075+S.L*.85,x=b.x-Math.cos(S.aim)*back,y=b.y-Math.sin(S.aim)*back,q=toCam(cam,x,y,hv(x,y));if(q[2]>NEAR)objs.push([q[2],()=>drawPutter(x,y)])}
+ if(S.vs&&S.mode==='play')S.vs.p.forEach((p,i)=>{if(i===S.vs.cur||!p.strokes||p.done)return;const q=toCam(cam,p.ball.x,p.ball.y,hv(p.ball.x,p.ball.y));if(q[2]>.3)objs.push([q[2],()=>drawOtherBall(p,q)])});
+ if(aiming()){const back=1.3*BALL_R+.075+S.L*.85,x=b.x-Math.cos(S.aim)*back,y=b.y-Math.sin(S.aim)*back,q=toCam(cam,x,y,hv(x,y));if(q[2]>NEAR)objs.push([q[2],()=>drawPutter(x,y)])}
  objs.sort((p,q)=>q[0]-p[0]).forEach(o=>o[1]());
  placeCupIn();
 }
@@ -689,7 +779,7 @@ const BCOL=[['#ff7a1f','#e04a00'],['#8dff3a','#3fbf00'],['#ff3d9e','#cf0f6c'],['
 function pickCol(){let c;do{c=BCOL[Math.floor(Math.random()*BCOL.length)]}while(BCOL.length>1&&c===S.ballCol);return c}
 function drawBall(q){
  const H=S.H,b=S.ball,c=H.cup;let k=1,al=1,sink=0;
- const inCup=S.phase==='sink'||(S.phase==='done'&&Math.hypot(b.x-c.x,b.y-c.y)<.01);
+ const inCup=S.phase==='sink'||((S.phase==='done'||S.phase==='turn')&&Math.hypot(b.x-c.x,b.y-c.y)<.01);
  if(inCup){const t=S.phase==='sink'?Math.min(1,S.sinkT/.35):1;sink=t;k=1-.35*t;al=1-.7*t}
  const z=hv(b.x,b.y)+(S.onBrush?.012:0),cen=P(b.x,b.y,z+1.3*BALL_R*(1-2*sink)),gp=pj(q);if(!cen)return;
  const r=Math.max(3.5,1.3*BALL_R*cam.F/q[2])*k,bc=S.ballCol||BCOL[0];ctx.globalAlpha=al;
@@ -749,10 +839,15 @@ $('bMenu').addEventListener('click',()=>{show(`<h2>メニュー</h2><div class="
 let tipsBack='title';
 $('ov').addEventListener('click',e=>{const t=e.target.closest('button[data-a]');if(!t)return;const a=t.dataset.a;ac();
  if(a==='round'){hide();startRound()}
- else if(a==='go'){hide();S.phase='aim';updHud()}
+ else if(a==='go'){hide();if(S.vs)startTurn(vsNext());else{S.phase='aim';updHud()}}
  else if(a==='next'){hide();loadHole(S.hi+1)}
- else if(a==='end')roundEnd();
- else if(a==='card')show(`<h2>スコアカード</h2>${scoreTable()}<div class="btns"><button class="pri" data-a="${S.scores[S.hi]!=null?(S.hi===8?'end':'next'):'close'}">${S.scores[S.hi]!=null?(S.hi===8?'けっかを見る':'つぎのホールへ'):'とじる'}</button></div>`);
+ else if(a==='end'){if(S.vs)vsRoundEnd();else roundEnd()}
+ else if(a==='card'){const over=S.vs?S.holeOver:S.scores[S.hi]!=null;show(`<h2>スコアカード</h2>${scoreTable()}<div class="btns"><button class="pri" data-a="${over?(S.hi===8?'end':'next'):'close'}">${over?(S.hi===8?'けっかを見る':'つぎのホールへ'):'とじる'}</button></div>`)}
+ else if(a==='vs')vsScreen();
+ else if(a.startsWith('lv')){S.lv=a.slice(2);store.set('cpulv',S.lv);vsScreen()}
+ else if(a==='vs2'){hide();startVs(null)}
+ else if(a==='vscpu'){hide();startVs(S.lv)}
+ else if(a==='vsagain'){hide();startVs(S.vs.cpu)}
  else if(a==='close'){hide()}
  else if(a==='title'){hide();titleScreen()}
  else if(a==='tips')tipsScreen();

@@ -6,6 +6,28 @@ body{font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;color:var(--cream);-
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;background:var(--deep);font-weight:800}
 #hinfo{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #strokes{font-size:15px;white-space:nowrap;background:#ffffff1c;padding:2px 12px;border-radius:99px}
+#strokes[hidden]{display:none}
+#vsbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 10px 6px;background:var(--deep);font-weight:800;font-size:14px}
+#vsbar[hidden]{display:none}
+#vsbar div{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-radius:10px;padding:2px 6px;background:#ffffff12;border:2px solid transparent}
+#vsbar div.now{border-color:var(--gold);background:#ffffff26}
+#vsbar small{font-size:11px;font-weight:500;opacity:.85}
+.bd{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;flex:none;box-shadow:0 0 0 1px #0006}
+#vsbar .bd{margin:0}
+.btns.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.btns button.vsgo{background:var(--gold);color:var(--ink)}
+.vsbox{border:3px solid;border-radius:18px;padding:12px;margin-top:14px}
+.card .vsbox h3{margin:0 0 4px;font-size:20px}
+.card .vsbox p{margin:4px 0 0}
+.vsbox .btns{margin-top:10px}
+.vsbox.duo{border-color:#1c6fc4;background:#e3f1ff}
+.vsbox.duo h3{color:#14528f}
+.vsbox.duo .btns button.pri{background:#1c6fc4;color:#fff}
+.vsbox.cpu{border-color:#7a3fb8;background:#f2e8fc}
+.vsbox.cpu h3{color:#5b2a91}
+.vsbox.cpu .btns button{background:#fff;color:#5b2a91;box-shadow:inset 0 0 0 2px #7a3fb8}
+.vsbox.cpu .btns button.sel{background:var(--gold);color:var(--ink);box-shadow:none}
+.vsbox.cpu .btns button.pri{background:#7a3fb8;color:#fff;box-shadow:none}
 #stage{position:relative;flex:1;overflow:hidden;touch-action:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#gv{pointer-events:none}
 #dist{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0b2715d9;padding:4px 14px;border-radius:99px;font-size:14px;font-weight:800;white-space:nowrap;pointer-events:none;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
@@ -60,6 +82,8 @@ button:disabled{opacity:.4}
 #padline::after{content:'ここをこえると打つ';position:absolute;right:0;top:-17px;font-size:11px;font-weight:500;opacity:.9}
 #padknob{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0006;display:none}
 #pad.on #padline,#pad.on #padknob{display:block}
+#pad.cpu #padtxt,#pad.cpu #guide{display:none}
+#pad.cpu::after{content:'CPUのばん';font-size:22px}
 #tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #tools button{min-height:40px;font-size:13px;background:#ffffff1c;color:var(--cream);padding:0 2px}
 #tools button.on{background:var(--gold);color:var(--ink)}
