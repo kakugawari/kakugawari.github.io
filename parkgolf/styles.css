@@ -17,8 +17,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px;pad
 .btns.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .btns button.vsgo{background:var(--gold);color:var(--ink)}
 .vsbox{border:3px solid;border-radius:18px;padding:12px;margin-top:14px}
-.vsbox h3{margin:0 0 4px;font-size:20px}
-.vsbox p{margin:4px 0 0}
+.card .vsbox h3{margin:0 0 4px;font-size:20px}
+.card .vsbox p{margin:4px 0 0}
 .vsbox .btns{margin-top:10px}
 .vsbox.duo{border-color:#1c6fc4;background:#e3f1ff}
 .vsbox.duo h3{color:#14528f}
