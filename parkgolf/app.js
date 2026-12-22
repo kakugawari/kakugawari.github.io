@@ -218,7 +218,7 @@ function scoreTable(){
 function titleScreen(){
  S.mode='title';S.phase='idle';S.vs=null;S.cpu=null;S.gen++;if(!S.H){S.H=build(HOLES[0]);decorate(S.H);S.ball={x:0,y:0,vx:0,vy:0}}S.whole=false;snapCam();updHud();
  const best=store.get('best',null);
- show(`${ART_TITLE}<h1>パークゴルフ</h1><p>クラブは木のクラブ1本。ボールは直径6cm、カップは直径約21cm。9ホール・パー24。振り幅で距離をつくろう。ゲージの黄色い枠が目安。</p>${best?`<p class="sub">ベスト: ${best}だ(${plus(best-24)})</p>`:''}<div class="btns"><button class="pri" data-a="round">9ホールであそぶ</button><button data-a="vs">対戦する（ふたり・CPU）</button><button data-a="prac">きょりかん練習</button><button data-a="tips">上達のコツ</button></div><h3>あそびかた</h3><ul class="sub"><li>コースを左右になぞると、ねらいの向きが変わる。行きたい場所をタップしてもいい。ものさしの横の ◀ ▶ で細かく合わせる。</li><li>「かたむき」をオンにすると、グリーンにます目が出て、白い点が低いほうへ流れる。</li><li>下の赤いスイングエリアに指をおいて下へ引くと振りかぶる。引いた長さが振り幅になる。</li><li>ゲージの黄色い枠は、カップを少し過ぎる振り幅の目安。</li><li>そのまま上へはらうと打ち抜く。まっすぐ上へはらうと、まっすぐ転がる。</li><li>はらう前に指をはなすと、打つのをやめられる。</li></ul>`);
+ show(`${ART_TITLE}<h1>パークゴルフ</h1><p>クラブは木のクラブ1本。ボールは直径6cm、カップは直径約21cm。9ホール・パー24。振り幅で距離をつくろう。ゲージの黄色い枠が目安。</p>${best?`<p class="sub">ベスト: ${best}だ(${plus(best-24)})</p>`:''}<div class="btns"><button class="pri" data-a="round">9ホールであそぶ</button><button class="vsgo" data-a="vs">対戦する（ふたり・CPU）</button><button data-a="prac">きょりかん練習</button><button data-a="tips">上達のコツ</button></div><h3>あそびかた</h3><ul class="sub"><li>コースを左右になぞると、ねらいの向きが変わる。行きたい場所をタップしてもいい。ものさしの横の ◀ ▶ で細かく合わせる。</li><li>「かたむき」をオンにすると、グリーンにます目が出て、白い点が低いほうへ流れる。</li><li>下の赤いスイングエリアに指をおいて下へ引くと振りかぶる。引いた長さが振り幅になる。</li><li>ゲージの黄色い枠は、カップを少し過ぎる振り幅の目安。</li><li>そのまま上へはらうと打ち抜く。まっすぐ上へはらうと、まっすぐ転がる。</li><li>はらう前に指をはなすと、打つのをやめられる。</li></ul>`);
 }
 function tipsScreen(){
  show(`<h2>上達のコツ</h2><p class="sub">パークゴルフやゴルフのパットでよく言われる考え方です。</p>
@@ -314,7 +314,7 @@ function vsRoundEnd(){
 }
 function vsScreen(){
  const lv=S.lv;
- show(`<h2>対戦</h2><p>9ホールの打数の合計が少ないほうが勝ち。1打目は前のホールで打数が少なかった人から、そのあとはカップから遠い人から打つ。球どうしはぶつからない。</p><h3>ふたりで（1台を交代で）</h3><p class="sub">${dot({col:BCOL[0]})}1P はオレンジ、${dot({col:BCOL[4]})}2P は水色の球。</p><div class="btns"><button class="pri" data-a="vs2">ふたりで対戦</button></div><h3>CPUと</h3><div class="btns three">${Object.entries(CPU_LV).map(([k,v])=>`<button data-a="lv${k}" class="${lv===k?'sel':''}">${v.n}</button>`).join('')}</div><div class="btns"><button class="pri" data-a="vscpu">CPUと対戦</button><button data-a="title">もどる</button></div>`);
+ show(`<h2>対戦</h2><p>9ホールの打数の合計が少ないほうが勝ち。1打目は前のホールで打数が少なかった人から、そのあとはカップから遠い人から打つ。球どうしはぶつからない。</p><div class="vsbox duo"><h3>ふたりで（1台を交代で）</h3><p class="sub">${dot({col:BCOL[0]})}1P はオレンジ、${dot({col:BCOL[4]})}2P は水色の球。</p><div class="btns"><button class="pri" data-a="vs2">ふたりで対戦</button></div></div><div class="vsbox cpu"><h3>CPUと</h3><div class="btns three">${Object.entries(CPU_LV).map(([k,v])=>`<button data-a="lv${k}" class="${lv===k?'sel':''}">${v.n}</button>`).join('')}</div><div class="btns"><button class="pri" data-a="vscpu">CPUと対戦</button></div></div><div class="btns"><button data-a="title">もどる</button></div>`);
 }
 function drawOtherBall(p,q){
  const z=hv(p.ball.x,p.ball.y),cen=P(p.ball.x,p.ball.y,z+1.3*BALL_R),gp=pj(q);if(!cen)return;
