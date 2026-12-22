@@ -52,13 +52,13 @@ module.exports = async function (page, t) {
   // ---------- 対戦 ----------
   const V = () => page.evaluate(() => { const a = window.__app, s = a.S, v = s.vs; return v && { cur: v.cur, phase: s.phase, names: v.p.map(p => p.name), strokes: v.p.map((p, i) => i === v.cur ? s.strokes : p.strokes), done: v.p.map(p => p.done), scores: v.p.map(p => p.scores.slice()), ov: !document.getElementById('ov').hidden, txt: document.getElementById('card').textContent }; });
   const until = async (fn, n = 300) => { let v; for (let i = 0; i < n; i++) { v = await V(); if (v && fn(v)) return v; await page.waitForTimeout(100); } return v; };
-  const card = a => page.locator(`#card button[data-a="${a}"]`).tap();
+  const press = a => page.locator(`#card button[data-a="${a}"]`).tap();
   // カップの dist m 手前に球を置いて、speed の速さでまっすぐ打つ
   const hit = (dist, speed) => page.evaluate(([dist, speed]) => { const a = window.__app, st = a.S, c = st.H.cup; st.ball.x = c.x; st.ball.y = c.y - dist; st.aim = Math.PI / 2; st.face = 0; st.L = Math.pow(speed / 11.5, 1 / 2.4); a.strike(); }, [dist, speed]);
 
   // 1人用の結果ウインドウから、次のホールへ進んでメニューでタイトルにもどる
-  await card('next'); await card('go'); await page.locator('#bMenu').tap(); await card('title');
-  await card('vs'); await card('vs2'); await card('go');
+  await press('next'); await press('go'); await page.locator('#bMenu').tap(); await press('title');
+  await press('vs'); await press('vs2'); await press('go');
   let v = await until(v => v.phase === 'aim');
   t.ok(v && v.names.join() === '1P,2P' && v.cur === 0, `ふたり対戦は 1P から打つ (${v && v.names[v.cur]})`);
   await hit(8, 1.5);
@@ -76,9 +76,9 @@ module.exports = async function (page, t) {
   const vb = await page.locator('#vsbar').boundingBox();
   t.ok(vb && vb.x >= 0 && vb.x + vb.width <= vw, '打数の帯が画面の中に収まる');
 
-  await card('next'); await card('go');
-  await page.locator('#bMenu').tap(); await card('title');
-  await card('vs'); await card('lvmid'); await card('vscpu'); await card('go');
+  await press('next'); await press('go');
+  await page.locator('#bMenu').tap(); await press('title');
+  await press('vs'); await press('lvmid'); await press('vscpu'); await press('go');
   v = await until(v => v.phase === 'aim');
   await hit(8, 1.5);
   v = await until(v => v.cur === 1 && v.phase === 'cpu');
@@ -87,9 +87,9 @@ module.exports = async function (page, t) {
   t.ok(locked, 'CPU の番のあいだは操作できない');
   v = await until(v => v.strokes[1] === 1, 600);
   t.ok(v && v.strokes[1] === 1, 'CPU が自分で打つ');
-  await page.locator('#bMenu').tap(); await card('title');
+  await page.locator('#bMenu').tap(); await press('title');
   t.ok(await page.evaluate(() => window.__app.S.vs === null && document.getElementById('vsbar').hidden), 'タイトルにもどると対戦は終わる');
-  await card('round'); await card('go');
+  await press('round'); await press('go');
 
   // 見張り: 下のパネルが画面の中に収まる
   const pb = await page.locator('#panel').boundingBox();
