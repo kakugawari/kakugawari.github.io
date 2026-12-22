@@ -170,101 +170,46 @@ function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;retur
 
 // --- たびびと ---
 const SK='#f3c79c';
-// --- おすべり侍 (ぬいぐるみの侍。2026-12-21 おすべりジャンプ２と そろえて 描き直し) ---
-// 1 文字 = 1 ドット。"." は すきま (まわりに 黒い ふちが つく)
+// --- おすべり侍 (ぬいぐるみの侍。2026-12-21 おすべりジャンプ２と そろえて 描き直し、「四角すぎる」で まるく) ---
+// 主役だけ 32 ドット (マスと 同じ 大きさ) で かく。16 ドットでは まるい かたちが 出せない
 const SAMPAL={Y:'#f2c434',y:'#c8901a',B:'#2f56a8',L:'#5c86d6',D:'#1d3570',W:'#f4f0e6',P:'#6a48b4',Q:'#9878dc',F:'#f4cc98',f:'#e0a878',R:'#f29a8a',K:'#1c1424',N:'#3a62b0',n:'#86aee6',w:'#eef4ff',S:'#3e4a7a',h:'#f4cc98'};
-function pix(A,rows,pal){rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=pal[r[x]];if(c)A.p(x,y,c)}})}
-const SAM={
- f:['..Y..........Y..',
-    '..YY........YY..',
-    '...YYYYyyYYYY...',
-    '...BBBLyyBBBB...',
-    '..BLLBBBBBBBBB..',
-    '.DWDWDWDWDWDWDW.',
-    'BPFKKFFFFFFKKFPB',
-    'PQFFFKFFFFKFFFQP',
-    'BPFFFFFFFFFFFFPB',
-    'PQFFFKFFFFKFFFQP',
-    'BPFRFFFffFFFRFPB',
-    '.BFFFKKFFKKFFFB.',
-    '..fFFFFFFFFFFf..',
-    '..hNNNWWWWNNNh..',
-    '...NwnNwnNwnN...',
-    '...SSSS..SSSS...'],
- b:['..Y..........Y..',
-    '..YY........YY..',
-    '...Y........Y...',
-    '...BBBLLLBBBB...',
-    '..BBBLLLLLBBBB..',
-    '.DDDDDDDDDDDDDD.',
-    'BPPPPPPPPPPPPPPB',
-    'PQQQQQQQQQQQQQQP',
-    'BPPPPPPPPPPPPPPB',
-    'PQQQQQQQQQQQQQQP',
-    'BPPPPPPPPPPPPPPB',
-    '.BBBBBBBBBBBBBB.',
-    '..NNNNNNNNNNNN..',
-    '..hNwnNNNNwnNh..',
-    '...NNwnNNwnNN...',
-    '...SSSS..SSSS...'],
- s:['..........Y.....',
-    '..........YY....',
-    '.........YYY....',
-    '....BBBBLyy.....',
-    '...BBBBBBLBB....',
-    '..DDDWDWDWDWDW..',
-    '.PPBFFFFFKKFFF..',
-    '.QQPFFFFFFFKFF..',
-    '.PPBFFFFFFFFFF..',
-    '.QQPFFFFFFFKFFF.',
-    '.PPBFFFRFFFFFFF.',
-    '..BPFFFFFFFFKKK.',
-    '...fFFFFFFFFFf..',
-    '....NNNWWNNNh...',
-    '....NwnNwnNN....',
-    '....SSSS.SSS....']};
-// あるくときは 足を かえた 絵
-const step=(rows,a,b)=>rows.map((r,y)=>y===15?a:y===14&&b?b:r);
-const HERO={
- f:mk(16,16,A=>pix(A,SAM.f,SAMPAL)),b:mk(16,16,A=>pix(A,SAM.b,SAMPAL)),s:mk(16,16,A=>pix(A,SAM.s,SAMPAL)),
- f2:mk(16,16,A=>pix(A,step(SAM.f,'...SSSS.........'),SAMPAL)),
- b2:mk(16,16,A=>pix(A,step(SAM.b,'.........SSSS...'),SAMPAL)),
- s2:mk(16,16,A=>pix(A,step(SAM.s,'...SSS....SSS...'),SAMPAL))};
-// タイトルと アイコンに出す 大きい おすべり侍 (32 ドット。左半分を かいて 右へ うつす)
-const SAM_BIG=[
- '......YY........',
- '......YYY.......',
- '.......YY.......',
- '.......YYY......',
- '........YYY.....',
- '........yYYY....',
- '.........yYYYYYY',
- '...........yyyYY',
- '..........BBBYYY',
- '........BBLLBByy',
- '......BBLLLLBBBB',
- '.....BBLLBBBBBBB',
- '....BBLBBBBBBBBB',
- '...BBBBBBBBBBBBB',
- '..DWWDDWWDDWWDDW',
- '.DDDDDDDDDDDDDDD',
- 'BBBPFFFFFFFFFFFF',
- 'PWQPFKKKFFFFFFFF',
- 'BBBPFFFKKKKFFFFF',
- 'PQQPFFFFFFFFFFFF',
- 'PWQPFFFFKKFFFFFF',
- 'BBBPFFFFKKFFFFFF',
- '.PQPFRRFFFFFFFFf',
- '..BBFFFFFFFKKKKF',
- '...BFFFFFFKKFFFF',
- '....fFFFFFFFFFFF',
- '.....ffNNNNNNWWW',
- '...hhNNNNNNNNNWN',
- '..hhhhNwnNNNwnNN',
- '..hhhNNNNwnNNNNw',
- '....NNwnNNNNwnNN',
- '....SSSSS.......'].map(r=>r+[...r].reverse().join(''));
-const HERO_BIG=mk(32,32,A=>{pix(A,SAM_BIG,SAMPAL);A.p(8,20,'#6a5a7a');A.p(22,20,'#6a5a7a')});
+// おすべり侍の 32 ドットの 絵 (ゲームの中も タイトルも)。まるい かたちを だ円で かく。
+// v: 'f' まえ / 'b' うしろ / 's' よこ (右むき。左は うらがえす)。step: あるく ときの 足
+function samBig(v,step){return mk(32,32,A=>{const C=SAMPAL,inE=(x,y,cx,cy,rx,ry)=>{const a=(x+.5-cx)/rx,b=(y+.5-cy)/ry;return a*a+b*b<=1},
+  fillE=(cx,cy,rx,ry,c,y0=0,y1=32,x0=0,x1=32)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(inE(x,y,cx,cy,rx,ry))A.p(x,y,c)};
+ const S=v==='s',B=v==='b',fx=S?2:0;   // よこむきは かおを 少し 前へ
+ // しころ (かおより ひとまわり 大きい だ円の しま)。よこむきは うしろ側だけ
+ const st=[C.B,C.P,C.Q,C.P,C.B,C.P,C.Q,C.P,C.B];
+ for(let y=13;y<26;y++)for(let x=0;x<32;x++)if(inE(x,y,16,17.6,15.4,8.4)&&(!S||x<14)){const c=st[(y-13)%st.length];A.p(x,y,c);if(c===C.Q&&(x<5||x>26||B)&&(x%3===1))A.p(x,y,C.W)}
+ // からだ・て・あし (かおの 下に かくれる ぶんも 先に かく)
+ fillE(16+fx/2,28.6,7.8,3.6,C.N,26);
+ for(const[cx,cy]of[[11,29],[15,28],[19,29],[13,30],[21,30],[17,30]])if(!S||cx>10){A.p(cx-1+fx/2,cy,C.n);A.p(cx+fx/2,cy-1,C.w);A.p(cx+1+fx/2,cy,C.n)}
+ if(!B&&!S){A.r(14,26,4,1,C.W);A.p(15,27,C.W);A.p(16,27,C.W)}
+ if(S){fillE(24,27.4,2,1.9,C.F)}else{fillE(8.2,27.6,2,1.9,C.F);fillE(23.8,27.6,2,1.9,C.F)}
+ const lf=step?-1:0,rf=step?0:-1;  // あるく ときは 足を かたほうずつ 上げる
+ fillE(12.6+(S?2:0),30.6+lf,2.6,1.4,C.S,28);fillE(19.4+(S?1:0),30.6+rf,2.6,1.4,C.S,28);
+ // かお (うしろむきは しころで かくれる)
+ if(!B){fillE(16+fx,19.2,S?9.6:10.6,7.6,C.F,12);
+  for(let x=0;x<32;x++)for(let y=24;y<28;y++)if(inE(x,y,16+fx,19.2,S?9.6:10.6,7.6)&&!inE(x,y,16+fx,18.6,S?9.2:10.2,7.2))A.p(x,y,C.f)}
+ else{fillE(16,19,13,7.2,C.P,13);for(let y=13;y<27;y++)for(let x=0;x<32;x++)if(inE(x,y,16,19,13,7.2)){const c=st[(y-13)%st.length];A.p(x,y,c);if(c===C.Q&&x%3===1)A.p(x,y,C.W)}}
+ // かぶと: まるい はちと、はしが さがる まがった ふち
+ const yb=x=>Math.round(12.4+Math.pow((x+.5-16)/12,2)*2.6);
+ for(let x=3;x<29;x++){for(let y=0;y<yb(x);y++)if(inE(x,y,16,12.6,12.6,7.8))A.p(x,y,C.B);A.p(x,yb(x),(x%3===1)?C.W:C.D);A.p(x,yb(x)+1,C.D)}
+ A.e(B?16:11,8.6,3.6,1.6,C.L);A.e(B?14.4:9.4,9.6,1.3,1,'#8cb0ee');
+ // まゆ・め・ほお・ひげ
+ if(v==='f'){A.l(8,16,12,18,C.K);A.l(9,16,12,17,C.K);A.l(23,16,19,18,C.K);A.l(22,16,19,17,C.K);
+  A.r(10,20,2,2,C.K);A.r(20,20,2,2,C.K);A.p(10,20,'#6a5a7a');A.p(20,20,'#6a5a7a');
+  A.r(7,22,3,1,C.R);A.r(22,22,3,1,C.R);A.r(15,21,2,1,C.f);
+  A.r(11,23,4,1,C.K);A.r(17,23,4,1,C.K);A.p(10,24,C.K);A.p(21,24,C.K);A.p(11,24,C.K);A.p(20,24,C.K)}
+ if(S){A.l(25,16,21,18,C.K);A.l(24,16,21,17,C.K);A.r(22,20,2,2,C.K);A.p(22,20,'#6a5a7a');A.r(16,22,3,1,C.R);
+  A.r(28,19,1,3,C.F);A.p(29,20,C.F);A.p(28,21,C.f);A.r(22,23,6,1,C.K);A.p(28,24,C.K);A.p(21,24,C.K)}
+ // くわがた (U) と たま。よこむきは かたほうの うで
+ if(!S){for(let y=0;y<10;y++)for(let x=0;x<32;x++){if(inE(x,y,16,-1,8.8,8.6)&&!inE(x,y,16,-1,5.6,5.8)&&(!B||y<5))A.p(x,y,(x<16&&y>4)||(x>=16&&y>5)?C.y:C.Y)}
+  if(!B){A.e(16,8.4,2.3,2,C.Y);A.p(15,7,'#fff2a8');A.p(17,9,C.y);A.p(16,9,C.y)}}
+ else{for(let y=0;y<10;y++)for(let x=14;x<32;x++){if(inE(x,y,15,-1,9,8.6)&&!inE(x,y,15,-1,6,5.8)&&x>=17)A.p(x,y,y>5?C.y:C.Y)}A.e(22.4,8.4,2,2,C.Y);A.p(22,7,'#fff2a8')}
+})}
+const HERO={f:samBig('f'),b:samBig('b'),s:samBig('s'),f2:samBig('f',1),b2:samBig('b',1),s2:samBig('s',1)};
+const HERO_BIG=HERO.f;
 
 // --- むらびと ---
 function villager(kim,obi,hair,extra){return mk(16,16,A=>{A.r(5,13,2,2,'#efe9dc');A.r(9,13,2,2,'#efe9dc');A.e(8,10.8,4.6,3.6,kim);A.r(4,11,8,1,obi);A.l(8,8,6,11,'#f4f0e6');A.p(3,11,SK);A.p(12,11,SK);
