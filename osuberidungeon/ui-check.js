@@ -124,6 +124,41 @@ module.exports = async function (page, t) {
   // 「やくそう」は「たいりょくそう」に なった
   t.ok(/たいりょくそう/.test(cmp.shop) && !/(^|[^う])やくそう/.test(cmp.shop.replace(/たいりょくそう/g, '')), 'みせに たいりょくそう が ならび、やくそう は もう ない');
 
+  // 2026-12-21: 「持ち物を使うときに、のむ、とかが画面真ん中まで指を持ってこないといけなくてしんどい」
+  // まどは ボタンの 台の すぐ上に出て、台は かくれない。十字で えらび、こうげき で けってい、もちもの で もどる
+  await page.evaluate(() => { const P = window.__app.P; P.inv.length = 0; P.inv.push({ k: 'onigiri' }, { k: 'yakusou' }, { k: 'bou' }); window.__app.closeOv(); });
+  await page.locator('#bInv').tap();
+  await page.waitForTimeout(150);
+  const lay = await page.evaluate(() => {
+    const card = document.querySelector('#ov .card').getBoundingClientRect(), pad = document.getElementById('pad').getBoundingClientRect();
+    const top = document.elementFromPoint(pad.left + 40, pad.top + 40);
+    return { cardBottom: card.bottom, padTop: pad.top, padFree: !!(top && top.closest('#pad')), kf: (document.querySelector('#ov .kf') || {}).textContent || '',
+      atk: document.getElementById('bAtk').textContent, inv: document.getElementById('bInv').textContent };
+  });
+  t.ok(lay.cardBottom <= lay.padTop + 1 && lay.padTop - lay.cardBottom < 30, `もちものの まどが ボタンの 台の すぐ上に出る (まど下 ${Math.round(lay.cardBottom)} / 台上 ${Math.round(lay.padTop)})`);
+  t.ok(lay.padFree, 'まどが 出ても ボタンの 台は かくれない (押せる)');
+  t.ok(/おにぎり/.test(lay.kf), `はじめは いちらんの 1 つめが えらばれている (${lay.kf})`);
+  t.ok(lay.atk === 'けってい' && lay.inv === 'もどる', `まどの あいだは ボタンが けってい・もどる になる (${lay.atk} / ${lay.inv})`);
+  await page.locator('#dpad button[data-d="0,1"]').tap();
+  await page.waitForTimeout(80);
+  t.ok(/たいりょくそう/.test(await page.locator('#ov .kf').textContent()), '▼で つぎの どうぐへ うつる');
+  await page.locator('#bAtk').tap();
+  await page.waitForTimeout(120);
+  const act1 = await page.evaluate(() => ({ h: document.querySelector('#ov h2').textContent, kf: (document.querySelector('#ov .kf') || {}).textContent || '',
+    rowBottom: document.querySelector('#ov .row').getBoundingClientRect().bottom, padTop: document.getElementById('pad').getBoundingClientRect().top }));
+  t.ok(/たいりょくそう/.test(act1.h) && act1.kf === 'のむ', `けってい で どうぐの まどが ひらき「のむ」が えらばれている (${act1.h} / ${act1.kf})`);
+  t.ok(act1.padTop - act1.rowBottom < 40, `「のむ」などの ボタンが 台の すぐ上にある (あいだ ${Math.round(act1.padTop - act1.rowBottom)}px)`);
+  await page.locator('#dpad button[data-d="1,0"]').tap();
+  await page.waitForTimeout(80);
+  t.ok((await page.locator('#ov .kf').textContent()) === 'なげる', '▶で となりの ボタン (なげる) へ うつる');
+  await page.locator('#bInv').tap();
+  await page.waitForTimeout(120);
+  t.ok(/もちもの/.test(await page.locator('#ov h2').textContent()), 'もどる で もちものの いちらんに もどる');
+  await page.locator('#bInv').tap();
+  await page.waitForTimeout(120);
+  const after = await page.evaluate(() => ({ hidden: document.getElementById('ov').hidden, inv: document.getElementById('bInv').textContent, n: window.__app.P.inv.length }));
+  t.ok(after.hidden && after.inv === 'もちもの' && after.n === 3, `もう いちど もどる で まどが とじる (どうぐは ${after.n} こ のまま)`);
+
   // 記録 (kakugawari:osuberidungeon) に残る。もとの onidan_* には書かない
   await page.evaluate(() => { dispatchEvent(new Event('pagehide')); window.__app.store.flush(); });
   const saved = await page.evaluate(() => {
