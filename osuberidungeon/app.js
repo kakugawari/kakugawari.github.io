@@ -864,7 +864,7 @@ function render(now){requestAnimationFrame(render);bgmUpdate();const dt=Math.max
   if(!hd)drawHero(S2,t,tm);
  }
  {const talkMode=town||!!G.rest,near=talkMode?(town?NPCS:G.npcs).some(o=>Math.max(Math.abs(o.x-P.x),Math.abs(o.y-P.y))===1):!!adjTarget();
-  const rd=!G.dead&&ov.hidden&&near,b=$('#bAtk');if(talkMode!==render.tm){render.tm=talkMode;b.textContent=talkMode?'はなす':'こうげき';b.classList.toggle('talk',talkMode)}
+  const rd=!G.dead&&ov.hidden&&near,b=$('#bAtk'),md=menuOn()?'menu':talkMode?'talk':'atk';if(md!==render.tm){render.tm=md;b.textContent=md==='menu'?'けってい':md==='talk'?'はなす':'こうげき';b.classList.toggle('talk',md==='talk');b.classList.toggle('menu',md==='menu');$('#bInv').textContent=md==='menu'?'もどる':'もちもの'}
   if(rd!==render.rd){render.rd=rd;b.classList.toggle('ready',rd)}}
  if(!town&&!G.dead&&ov.hidden){const tg=aim?lineTarget():adjTarget();if(tg){const[sx,sy]=S2(tg.m.dx,tg.m.dy),u=t/16,o=Math.floor(tm*4)%2?u:0,L=u*4;X.fillStyle=aim?'#ff7a5a':'#ffe066';
   for(const[cx,cy,ax,ay]of[[sx-o,sy-o,1,1],[sx+t+o,sy-o,-1,1],[sx-o,sy+t+o,1,-1],[sx+t+o,sy+t+o,-1,-1]]){X.fillRect(Math.min(cx,cx+ax*L),cy-(ay<0?u:0),L,u);X.fillRect(cx-(ax<0?u:0),Math.min(cy,cy+ay*L),u,L)}}}
@@ -888,16 +888,40 @@ function hud(){bossBar();const k=[G.mode,G.floor,P.lv,P.hp,P.mhp,P.full,S.gold].
  const r=Math.max(0,P.hp/P.mhp);$('#hBar').style.width=r*100+'%';$('#hBar').style.background=r<.25?'#ff5a5a':r<.5?'#ffd34d':'#58d068';
  $('#hFull').textContent='はら'+P.full;$('#hFull').style.color=P.full<=20?'#ff8a8a':'';$('#hGold').textContent=S.gold+'もん'}
 
+// ============ まど を ボタンで (2026-12-21) ============
+// まど (もちもの・のむ など) は 画面の 下、ボタンの 台の すぐ上に 出す。ボタンの 台は かくさない。
+// 十字で えらび、こうげき/まつ で けってい、もちもの で もどる。
+const menuOn=()=>!ov.hidden&&$('#title').hidden;
+let mFocus=null;const mMemo={};
+const mBtns=()=>[...ov.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent!==null);
+function mSet(b){if(mFocus)mFocus.classList.remove('kf');mFocus=b;if(b){b.classList.add('kf');b.scrollIntoView({block:'nearest'});const h=ov.querySelector('h2');if(h)mMemo[h.textContent]=mBtns().indexOf(b)}}
+function mReset(){if(ov.hidden){mFocus=null;return}const bs=mBtns();if(!bs.length){mFocus=null;return}
+ const h=ov.querySelector('h2'),k=h&&h.textContent;if(k&&mMemo[k]!=null&&bs[mMemo[k]]){mSet(bs[mMemo[k]]);return}
+ mSet(ov.querySelector('.list button:not(:disabled)')||ov.querySelector('button.hot')||bs[0])}
+function menuMove(dx,dy){const bs=mBtns();if(!bs.length)return;if(!mFocus||!bs.includes(mFocus)){mReset();return}
+ if(dx&&dy)dx=0;   // ななめは たて
+ const r0=mFocus.getBoundingClientRect(),c0=[r0.left+r0.width/2,r0.top+r0.height/2];let best=null,bd=1e9;
+ for(const b of bs){if(b===mFocus)continue;const r=b.getBoundingClientRect(),c=[r.left+r.width/2,r.top+r.height/2],vx=c[0]-c0[0],vy=c[1]-c0[1];
+  const along=dx?vx*dx:vy*dy,side=Math.abs(dx?vy:vx);if(along<=4)continue;const d=along+side*2.5;if(d<bd){bd=d;best=b}}
+ if(best){mSet(best);snd(660,.03,'square',.03)}}
+function menuOk(){if(mFocus&&ov.contains(mFocus)&&!mFocus.disabled)mFocus.click();else mReset()}
+function menuBack(){const bs=mBtns(),back=ov.querySelector('[data-back]')||ov.querySelector('[data-x]')||bs.find(b=>/^(もどる|やめる|とじる|さようなら|いいえ)$/.test(b.textContent.trim()));
+ if(back)back.click()}
+const padRO=new ResizeObserver(()=>document.documentElement.style.setProperty('--padh',$('#pad').getBoundingClientRect().height+'px'));padRO.observe($('#pad'));
+new MutationObserver(()=>{ov.classList.toggle('low',$('#title').hidden);mReset()}).observe(ov,{childList:true,attributes:true,attributeFilter:['hidden']});
+
 // ============ そうさ ============
 let holdT=null,holdD=null;
 function stopHold(){clearTimeout(holdT);clearInterval(holdT);holdT=null;document.querySelectorAll('#dpad .on').forEach(b=>b.classList.remove('on'))}
 function initAudio(){if(!AC&&soundOn){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}else if(AC&&AC.state==='suspended')AC.resume()}
 document.querySelectorAll('#dpad button').forEach(b=>{const [dx,dy]=b.dataset.d.split(',').map(Number);
- b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();stopHold();b.classList.add('on');act(dx,dy);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();stopHold();b.classList.add('on');
+  if(menuOn()){if(!dx&&!dy){menuOk();return}menuMove(dx,dy);holdT=setTimeout(()=>{holdT=setInterval(()=>{if(!menuOn()){stopHold();return}menuMove(dx,dy)},130)},320);return}
+  act(dx,dy);
   if(dx||dy)holdT=setTimeout(()=>{holdT=setInterval(()=>{if(busy()||faceOnly||aim){stopHold();return}act(dx,dy)},125)},260)});
  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stopHold)});
-$('#bAtk').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();swing()});
-$('#bInv').addEventListener('pointerup',e=>{e.preventDefault();initAudio();invMenu()});
+$('#bAtk').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(menuOn()){menuOk();return}swing()});
+$('#bInv').addEventListener('pointerup',e=>{e.preventDefault();initAudio();if(menuOn()){menuBack();return}invMenu()});
 $('#pad').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 $('#view').addEventListener('touchstart',e=>{if(!e.target.closest('button'))e.preventDefault()},{passive:false});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -908,7 +932,8 @@ function mapToggle(){mini.classList.toggle('big');dirtyMini=true}
 mini.addEventListener('pointerup',mapToggle);
 $('#snd').onclick=()=>{soundOn=!soundOn;$('#snd').textContent=soundOn?'おと':'おと×';try{LS.setItem('onidan_snd',soundOn?'1':'0')}catch(e){}};
 const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],k:[0,-1],j:[0,1],h:[-1,0],l:[1,0],y:[-1,-1],u:[1,-1],b:[-1,1],n:[1,1],'.':[0,0]};
-addEventListener('keydown',e=>{if(KEYS[e.key]){e.preventDefault();act(...KEYS[e.key])}else if(e.key==='z'||e.key===' '){e.preventDefault();swing()}else if(e.key==='x')invMenu();else if(e.key==='Escape'&&!ov.hidden)closeOv()});
+addEventListener('keydown',e=>{if(menuOn()){const d=KEYS[e.key];if(d&&(d[0]||d[1])){e.preventDefault();menuMove(...d)}else if(e.key==='Enter'||e.key==='z'||e.key===' '){e.preventDefault();menuOk()}else if(e.key==='x'||e.key==='Escape'){e.preventDefault();menuBack()}return}
+ if(KEYS[e.key]){e.preventDefault();act(...KEYS[e.key])}else if(e.key==='z'||e.key===' '){e.preventDefault();swing()}else if(e.key==='x')invMenu();else if(e.key==='Escape'&&!ov.hidden)closeOv()});
 addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
 ov.addEventListener('pointerdown',e=>e.stopPropagation());
 

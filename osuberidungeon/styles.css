@@ -46,6 +46,13 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 
 #ov{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
 #ov[hidden]{display:none}
+/* 2026-12-21: まどは 画面の 下 (ボタンの 台の すぐ上) に。ボタンの 台は かくさない */
+#ov.low{bottom:var(--padh,0px);align-items:flex-end;padding:10px 10px 8px}
+#ov.low .card{max-height:100%}
+.card .kf{outline:3px solid var(--gold);outline-offset:-1px}
+.list button.kf{background:#2a3670}
+.list button.kf::before{content:"▶";position:absolute;left:4px;color:var(--gold)}
+#bAtk.menu{border-color:#ffe9a0;background:radial-gradient(circle at 38% 32%,#f0c040,#d09a20 60%,#9a6a10);text-shadow:0 2px 0 #5a3a08;box-shadow:0 6px 0 #5a3a08,0 0 0 4px #17161b,0 0 18px rgba(240,190,60,.35)}
 .card{color:#fff;padding:14px 14px 12px;width:min(420px,100%);max-height:86vh;display:flex;flex-direction:column;gap:9px}
 .card h2{margin:0;font-size:19px;font-weight:400;color:var(--gold)}
 .card p{margin:0}
