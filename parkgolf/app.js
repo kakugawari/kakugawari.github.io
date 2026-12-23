@@ -117,6 +117,16 @@ async function planShot(H,x,y,pause){
  for(let da=-1;da<=1.001;da+=.2)for(let dl=-.03;dl<=.0301;dl+=.006){const a=b0.a+da*Math.PI/180,L=Math.min(LMAX,Math.max(.005,b0.L+dl)),r=sim(H,x,y,a,L),sc=score(r);if(sc<best.sc&&(r.cup||!b0.r.cup)){const r2=sim(H,x,y,a+1.2*Math.PI/180,L),r3=sim(H,x,y,a-1.2*Math.PI/180,L);if(!r2.pen&&!r3.pen)best={sc,a,L,r}}}
  return best;
 }
+// CPUの腕: 読んだ向き・振り幅をすこしずらす。ただし OB になる打ち方はしない
+// (振り幅のずれは距離に大きくひびくので、そのままだと長いホールで OB が続く)
+function cpuMiss(H,x,y,a,L,lv,rand){
+ rand=rand||Math.random;
+ const gauss=()=>Math.sqrt(-2*Math.log(1-rand()))*Math.cos(2*Math.PI*rand());
+ const safe=(a,L)=>!sim(H,x,y,a,L,1/240).pen;
+ for(let i=0;i<20;i++){const s={a:a+gauss()*lv.a*Math.PI/180,L:Math.max(.005,Math.min(LMAX,L*(1+gauss()*lv.d)))};if(safe(s.a,s.L))return s}
+ for(let f=1;f>.2;f-=.05)if(safe(a,L*f))return{a,L:L*f};
+ return{a,L};
+}
 /*ENDCORE*/
 
 // ---------- advice ----------
@@ -165,7 +175,7 @@ const ro=new ResizeObserver(resize);ro.observe($('stage'));resize();
 const SHS=(typeof Shell!=='undefined'&&Shell.createStore)?Shell.createStore({app:'parkgolf',defaults:{kv:{}}}):null;
 const store=SHS?{get(k,d){const v=SHS.data.kv[k];return v===undefined?d:v},set(k,v){SHS.data.kv[k]=v;SHS.save()}}:{get(k,d){try{const v=localStorage.getItem('pg1-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pg1-'+k,JSON.stringify(v))}catch(e){}}};
 const S={mode:'title',phase:'idle',hi:0,H:null,ball:{x:0,y:0,vx:0,vy:0},start:{x:0,y:0},aim:Math.PI/2,L:0,swT:0,strokes:0,scores:[],shots:[],hints:3,
- showSlope:store.get('slope',true),whole:false,trail:[],hint:null,onBrush:false,startBrush:false,acc:0,t:0,pracSlope:0,pracD:5,pracLog:[],busy:false,vs:null,cpu:null,gen:0,holeOver:false,turnT:0,turnNext:null,lv:store.get('cpulv','mid')};
+ showSlope:store.get('slope',true),whole:false,trail:[],hint:null,onBrush:false,startBrush:false,acc:0,t:0,pracSlope:0,pracD:5,pracLog:[],busy:false,vs:null,cpu:null,gen:0,holeOver:false,turnT:0,turnNext:null,lv:store.get('cpulv','mid')==='strong'?'strong':'mid'};
 const cam={x:0,y:-2,z:1.5,yaw:Math.PI/2,pitch:.3,F:500};
 const rnd=(()=>{let s=12345;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
 
@@ -248,7 +258,7 @@ function pracIntro(){
 
 // ---------- 対戦 (ふたりで交代 / CPU) ----------
 // 打つ順はパークゴルフと同じ: 1打目は前のホールで打数が少なかった人から。そのあとはカップから遠い人から
-const CPU_LV={weak:{n:'よわい',a:2,d:.045},mid:{n:'ふつう',a:1.4,d:.03},strong:{n:'つよい',a:.9,d:.02}};
+const CPU_LV={mid:{n:'ふつう',a:2,d:.045},strong:{n:'つよい',a:1.3,d:.027}};
 const me=()=>S.vs?S.vs.p[S.vs.cur]:null;
 const cpuTurn=()=>!!(S.vs&&S.mode==='play'&&me().cpu);
 const aiming=()=>S.phase==='aim'||S.phase==='swing'||S.phase==='cpu';
@@ -282,10 +292,9 @@ function vsAfterShot(holed){
  if(nx==null&&holed){vsHoleEnd();return}
  S.phase='turn';S.turnT=0;S.turnNext=nx;updHud();
 }
-const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
 function cpuThink(){
  const H=S.H,b=S.ball,gen=S.gen,job={t:0,stage:'think',plan:null},lv=CPU_LV[S.vs.cpu]||CPU_LV.mid;S.cpu=job;
- const miss=(a,L)=>({a:a+gauss()*lv.a*Math.PI/180,L:Math.max(.005,Math.min(LMAX,L*(1+gauss()*lv.d)))});
+ const miss=(a,L)=>cpuMiss(H,b.x,b.y,a,L,lv);
  // ゲームをやめたら(タイトルに戻るなど)、考えるのも打ち切る
  const pause=()=>new Promise((ok,ng)=>setTimeout(()=>gen===S.gen?ok():ng(new Error('cancel')),0));
  pause().then(()=>planShot(H,b.x,b.y,pause)).then(best=>{job.plan=miss(best.a,best.L)}).catch(e=>{
@@ -314,7 +323,7 @@ function vsRoundEnd(){
 }
 function vsScreen(){
  const lv=S.lv;
- show(`<h2>対戦</h2><p>9ホールの打数の合計が少ないほうが勝ち。1打目は前のホールで打数が少なかった人から、そのあとはカップから遠い人から打つ。球どうしはぶつからない。</p><div class="vsbox duo"><h3>ふたりで（1台を交代で）</h3><p class="sub">${dot({col:BCOL[0]})}1P はオレンジ、${dot({col:BCOL[4]})}2P は水色の球。</p><div class="btns"><button class="pri" data-a="vs2">ふたりで対戦</button></div></div><div class="vsbox cpu"><h3>CPUと</h3><div class="btns three">${Object.entries(CPU_LV).map(([k,v])=>`<button data-a="lv${k}" class="${lv===k?'sel':''}">${v.n}</button>`).join('')}</div><div class="btns"><button class="pri" data-a="vscpu">CPUと対戦</button></div></div><div class="btns"><button data-a="title">もどる</button></div>`);
+ show(`<h2>対戦</h2><p>9ホールの打数の合計が少ないほうが勝ち。1打目は前のホールで打数が少なかった人から、そのあとはカップから遠い人から打つ。球どうしはぶつからない。</p><div class="vsbox duo"><h3>ふたりで（1台を交代で）</h3><p class="sub">${dot({col:BCOL[0]})}1P はオレンジ、${dot({col:BCOL[4]})}2P は水色の球。</p><div class="btns"><button class="pri" data-a="vs2">ふたりで対戦</button></div></div><div class="vsbox cpu"><h3>CPUと</h3><div class="btns two">${Object.entries(CPU_LV).map(([k,v])=>`<button data-a="lv${k}" class="${lv===k?'sel':''}">${v.n}</button>`).join('')}</div><div class="btns"><button class="pri" data-a="vscpu">CPUと対戦</button></div></div><div class="btns"><button data-a="title">もどる</button></div>`);
 }
 function drawOtherBall(p,q){
  const z=hv(p.ball.x,p.ball.y),cen=P(p.ball.x,p.ball.y,z+1.3*BALL_R),gp=pj(q);if(!cen)return;

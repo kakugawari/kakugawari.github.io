@@ -14,7 +14,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px;pad
 #vsbar small{font-size:11px;font-weight:500;opacity:.85}
 .bd{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;flex:none;box-shadow:0 0 0 1px #0006}
 #vsbar .bd{margin:0}
-.btns.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .btns button.vsgo{background:var(--gold);color:var(--ink)}
 .vsbox{border:3px solid;border-radius:18px;padding:12px;margin-top:14px}
 .card .vsbox h3{margin:0 0 4px;font-size:20px}
