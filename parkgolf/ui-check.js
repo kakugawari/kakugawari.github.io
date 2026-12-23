@@ -78,7 +78,10 @@ module.exports = async function (page, t) {
 
   await press('next'); await press('go');
   await page.locator('#bMenu').tap(); await press('title');
-  await press('vs'); await press('lvmid'); await press('vscpu'); await press('go');
+  await press('vs');
+  const lvs = await page.locator('#card button[data-a^="lv"]').allTextContents();
+  t.ok(lvs.join() === 'ふつう,つよい', `CPUの強さは ふつう と つよい だけ (${lvs.join()})`);
+  await press('lvmid'); await press('vscpu'); await press('go');
   v = await until(v => v.phase === 'aim');
   await hit(8, 1.5);
   v = await until(v => v.cur === 1 && v.phase === 'cpu');
