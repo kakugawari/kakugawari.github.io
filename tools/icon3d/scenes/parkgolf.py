@@ -1,5 +1,5 @@
 """
-パークゴルフ: 芝の上の木のクラブと、打つ直前のオレンジの球。奥に旗と木立 (ぼかし)。
+パークゴルフ: 芝の上のパークゴルフのクラブ (形は parkclub.py) と、打つ直前のオレンジの球。奥に旗と木立 (ぼかし)。
 2026-12-24、使う人が 3 つの見本から選んだ「本物ふうの 3D」。
 """
 import math
@@ -8,6 +8,7 @@ import random
 import bpy
 from mathutils import Vector
 
+import parkclub
 from kit import box, camera, mat, noise_mat, obj, rod, sky, sphere, sun
 
 
@@ -48,37 +49,16 @@ def build():
     ball = noise_mat('ball', ['#ff6a00', '#ff7a0a'], scale=2, rough=0.22, coat=1.0)
     sphere(1.0, (0.75, -0.2, 1.22), ball, sub=6)
 
-    # wooden club head, face toward the ball
-    wood = noise_mat('wood', ['#6b3413', '#a8602a', '#c8853f', '#8a4a1c', '#d79a52'], scale=1.3,
-                     rough=0.28, stretch=(2.6, 2.6, 0.22), coat=0.8)
-    dark = noise_mat('darkwood', ['#3a1a08', '#5c2c10', '#47200b'], scale=2, rough=0.25,
-                     stretch=(3, 3, .5), coat=0.8)
-    brass = mat('brass', '#e0b25a', rough=0.22, metal=1.0)
+    # club head (parkclub.py: black flat face, dome-shaped laminated wood, silver sole plate), face toward the ball
     black = mat('black', '#15171c', rough=0.3, coat=0.6)
-    chrome = mat('chrome', '#d8dde3', rough=0.18, metal=1.0)
-
-    head = bpy.data.objects.new('head', None)
-    bpy.context.scene.collection.objects.link(head)
-
-
-    def part(o):
-        o.parent = head
-        return o
-
-
-    # barrel-shaped head lying along the swing direction (+x toward ball)
-    part(rod((-3.4, 0, 0), (-0.05, 0, 0), 0.98, wood, r2=1.08, bevel=0.32))
-    part(rod((-0.12, 0, 0), (0.16, 0, 0), 1.06, dark, bevel=0.07))        # face insert
-    part(rod((0.12, 0, 0), (0.2, 0, 0), 0.62, brass, bevel=0.03))
-    part(rod((-3.62, 0, 0), (-3.34, 0, 0), 0.86, brass, bevel=0.1))       # back cap
-    part(rod((-0.55, 0, 0), (-0.38, 0, 0), 1.085, brass, bevel=0.04))     # band
-    s0 = Vector((-2.0, 0, 0.8)); s1 = Vector((-3.9, 0.6, 7.5))
-    d = (s1 - s0).normalized()
-    part(rod(s0, s0 + d * 0.95, 0.34, brass, r2=0.27, bevel=0.05))
-    part(rod(s0 + d * 0.9, s1, 0.19, black))
-    part(rod(s0 + d * 1.05, s0 + d * 1.3, 0.215, chrome, bevel=0.03))
-    head.location = (-0.45, -0.05, 1.3)
-    head.rotation_euler = (0, math.radians(-4), math.radians(4))
+    head = parkclub.head()
+    head.location = (-0.28 - parkclub.FACE, -0.05, parkclub.BOTTOM + 0.24)
+    head.rotation_euler = (0, math.radians(-4), math.radians(-12))
+    bpy.context.view_layer.update()
+    s0 = head.matrix_world @ Vector(parkclub.SHAFT_AT)
+    d = Vector((-0.27, 0.09, 0.96)).normalized()
+    top = parkclub.neck(s0, d, length=0.95)
+    rod(top - d * 0.05, s0 + d * 7.5, 0.19, black)
 
     # pin far behind
     white = mat('white', '#f4f4f0', rough=0.4)
@@ -100,4 +80,4 @@ def build():
     sky([(0.45, '#d9f0ff'), (0.72, '#8fccf5'), (1.0, '#3f93de')], light=0.75)
     sun((-0.35, -0.65, 0.62), 4.2, color=(1.0, 0.93, 0.8), angle=8)
     sun((0.8, 0.45, 0.45), 2.0, color=(1.0, 0.85, 0.6), angle=5)
-    camera((1.6, -13.2, 4.4), (-0.2, 0, 2.05), 74, fstop=0.18, focus=(0.5, -1.0, 1.3))
+    camera((1.4, -13.2, 4.4), (-0.45, 0, 2.02), 70, fstop=0.18, focus=(0.5, -1.0, 1.3))

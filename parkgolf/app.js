@@ -213,7 +213,7 @@ function hideCupIn(){$('cupin').hidden=true;S.cupInOn=false}
 function placeCupIn(){if(!S.cupInOn||!S.H)return;const c=S.H.cup,p=P(c.x,c.y,hv(c.x,c.y)+.15),e=$('cupin');let x=W/2,y=Hh*.4;if(p){x=Math.max(W*.3,Math.min(W*.7,p[0]));y=Math.max(Hh*.3,Math.min(Hh*.5,p[1]-24))}e.style.left=x+'px';e.style.top=y+'px'}
 
 // ---------- overlay ----------
-const ART_TITLE=`<svg class="art" viewBox="0 0 400 190" aria-hidden="true"><rect width="400" height="190" fill="#4e8c3b"/><path d="M0 120Q120 60 260 90T400 70V190H0z" fill="#6db04a"/><ellipse cx="270" cy="120" rx="120" ry="48" fill="#8ed160"/><g fill="#ffffff22"><rect x="160" y="80" width="16" height="90"/><rect x="200" y="74" width="16" height="96"/><rect x="240" y="72" width="16" height="98"/><rect x="280" y="72" width="16" height="98"/><rect x="320" y="74" width="16" height="96"/></g><ellipse cx="300" cy="118" rx="15" ry="6" fill="#0d1a10"/><line x1="300" y1="118" x2="300" y2="38" stroke="#fff" stroke-width="3"/><path d="M300 38l42 12-42 12z" fill="#e2452c"/><circle cx="60" cy="40" r="26" fill="#2e6b34"/><circle cx="80" cy="30" r="20" fill="#3d8a42"/><circle cx="370" cy="160" r="24" fill="#2e6b34"/><ellipse cx="110" cy="160" rx="16" ry="5" fill="#1d3a22"/><g stroke="#2a3550" stroke-width="2"><line x1="110" y1="160" x2="100" y2="150"/><line x1="110" y1="160" x2="105" y2="148"/><line x1="110" y1="160" x2="110" y2="147"/><line x1="110" y1="160" x2="115" y2="148"/><line x1="110" y1="160" x2="120" y2="150"/></g><circle cx="110" cy="134" r="15" fill="#ff6a13"/><circle cx="105" cy="129" r="5" fill="#ffffffaa"/><line x1="72" y1="140" x2="42" y2="20" stroke="#3a3f46" stroke-width="5"/><line x1="50" y1="52" x2="42" y2="20" stroke="#15181c" stroke-width="8" stroke-linecap="round"/><rect x="58" y="138" width="32" height="22" rx="9" fill="#a8743f"/><rect x="60" y="141" width="28" height="4" rx="2" fill="#c9965e"/></svg>`;
+const ART_TITLE=`<img class="art" src="img/title.jpg" width="800" height="400" alt="">`;
 const ART_BRUSH=`<svg class="art" viewBox="0 0 400 120" aria-hidden="true" style="background:#e8f3dc"><rect y="92" width="400" height="28" fill="#6db04a"/><g stroke="#2a3550" stroke-width="3" stroke-linecap="round"><line x1="200" y1="92" x2="182" y2="76"/><line x1="200" y1="92" x2="188" y2="72"/><line x1="200" y1="92" x2="195" y2="70"/><line x1="200" y1="92" x2="200" y2="69"/><line x1="200" y1="92" x2="205" y2="70"/><line x1="200" y1="92" x2="212" y2="72"/><line x1="200" y1="92" x2="218" y2="76"/></g><circle cx="200" cy="44" r="28" fill="#ff6a13" stroke="#d14e00" stroke-width="2"/><circle cx="191" cy="36" r="8" fill="#fff" opacity=".6"/><text x="242" y="60" font-size="18" fill="#1d2a1f" font-weight="800">ボール(6cm)</text><text x="230" y="88" font-size="16" fill="#1d2a1f">丸いブラシ(約1cm)</text></svg>`;
 function show(html,sheet){hideCupIn();$('card').innerHTML=html;$('ov').className=sheet?'sheet':'';$('ov').hidden=false;$('card').scrollTop=0}
 function hide(){$('ov').hidden=true}
@@ -327,9 +327,8 @@ function vsScreen(){
 }
 function drawOtherBall(p,q){
  const z=hv(p.ball.x,p.ball.y),cen=P(p.ball.x,p.ball.y,z+1.3*BALL_R),gp=pj(q);if(!cen)return;
- const r=Math.max(3.5,Math.min(40,1.3*BALL_R*cam.F/q[2])),y=Math.min(cen[1],gp[1]-r*.6);ctx.globalAlpha=q[2]<1?.45:1;
- ctx.fillStyle='rgba(0,30,0,.35)';ctx.beginPath();ctx.ellipse(gp[0]+r*.3,gp[1],r*1.05,Math.max(1,r*.35),0,0,7);ctx.fill();
- const g=ctx.createRadialGradient(cen[0]-r*.35,y-r*.4,r*.1,cen[0],y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.28,p.col[0]);g.addColorStop(1,p.col[1]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(cen[0],y,r,0,7);ctx.fill();
+ const r=Math.max(4.5,Math.min(48,BALL_K*BALL_R*cam.F/q[2])),y=Math.min(cen[1],gp[1]-r*.7);ctx.globalAlpha=q[2]<1?.45:1;
+ softShadow(gp[0]+r*.35,gp[1],r*1.35,Math.max(1.4,r*.5),.55);paintBall(cen[0],y,r,p.col);
  ctx.font='800 12px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,30,0,.75)';ctx.strokeText(p.name,cen[0],y-r-3);ctx.fillStyle='#fff';ctx.fillText(p.name,cen[0],y-r-3);
  ctx.globalAlpha=1;
 }
@@ -505,7 +504,7 @@ function decorate(H){
 }
 const TN=['ob','water','sand','green','fringe','mat','fair','rough'],TI={};TN.forEach((t,i)=>TI[t]=i);
 function sR(H,x,y){const i=Math.floor((x-H.bx0)*16),j=Math.floor((y-H.by0)*16);return i<0||j<0||i>=H.sgN||j>=H.sgM?0:H.sg[j*H.sgN+i]}
-const COL={ob:[54,94,48],rough:[76,138,58],fair:[106,172,70],fringe:[122,188,80],green:[140,207,94],mat:[78,158,84],sand:[232,214,158],water:[56,128,182]};
+const COL={ob:[42,76,26],rough:[58,104,34],fair:[98,158,54],fringe:[80,160,32],green:[92,184,34],mat:[66,134,28],sand:[232,214,158],water:[56,128,182]};
 const HAZE=[178,214,196],LV=(()=>{const v=[-.45,-.35,1],l=Math.hypot(...v);return v.map(a=>a/l)})();
 const colCache=new Map();
 function colOf(t,band,sh,hz){
@@ -518,7 +517,7 @@ function shadeAt(H,x,y){const g=grad(H,x,y),nx=-g[0]*EX,ny=-g[1]*EX,l=Math.hypot
 function bandOf(H,t,x,y){if(t==='fair')return ((Math.floor(y/2)%2)+2)%2?1.05:.97;if(t==='green')return ((Math.floor(x/2)%2)+2)%2?1.035:.975;if(t==='rough'||t==='ob'){const ix=Math.floor(x/2),iy=Math.floor(y/2),h=Math.sin(ix*12.9898+iy*78.233+H.noise)*43758.5453;return .965+(h-Math.floor(h))*.07}return 1}
 const bgL=document.createElement('canvas'),bgLx=bgL.getContext('2d'),bgH=document.createElement('canvas'),bgHx=bgH.getContext('2d');let bg=bgL,bgx=bgLx,bgKey='';
 const IMG={},PAT={};
-['green','fair','rough','sky','tree1','tree2'].forEach(n=>{try{const im=new Image();im.onload=()=>{IMG[n]=im;delete PAT[n+'L'];delete PAT[n+'H'];bgKey='';glKey=''};im.src='img/'+n+(n.startsWith('tree')?'.png':'.jpg')}catch(e){}});
+['green','fair','rough','sky','tree1','tree2','balls','club'].forEach(n=>{try{const im=new Image();im.onload=()=>{IMG[n]=im;delete PAT[n+'L'];delete PAT[n+'H'];bgKey='';glKey=''};im.src='img/'+n+(/^(tree|balls|club)/.test(n)?'.png':'.jpg')}catch(e){}});
 const TEX={green:['green',1.2,.93],fringe:['green',1.2,.8],mat:['green',1.2,.72],fair:['fair',2,1],rough:['rough',2.4,1],ob:['rough',2.4,.72]};
 function patOf(n){if(!IMG[n])return null;const k=n+(bgx===bgHx?'H':'L');if(PAT[k]===undefined){try{const p=bgx.createPattern(IMG[n],'repeat');PAT[k]=p&&p.setTransform?p:null}catch(e){PAT[k]=null}}return PAT[k]}
 // ---------- GPU (WebGL) ground and sky ----------
@@ -746,16 +745,17 @@ function draw(){
   for(let s=.15;s<=len;s+=s<2?.18:.3){const x=b.x+ca*s,y=b.y+sa*s,q=toCam(cam,x,y,hv(x,y)+.01);if(q[2]<NEAR)continue;const p=pj(q),r=Math.max(1.3,Math.min(4,.022*cam.F/q[2]));ctx.globalAlpha=.9-.6*s/len;ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.6,0,0,7);ctx.fill()}ctx.globalAlpha=1}
  // cup
  {const cz=hv(c.x,c.y),q=toCam(cam,c.x,c.y,cz);if(q[2]>NEAR){const p=pj(q),dh=Math.hypot(c.x-cam.x,c.y-cam.y),el=Math.atan2(cam.z-cz,dh),rx=Math.max(5,.95*CUP_R*cam.F/q[2]),ry=Math.max(1.6,rx*Math.sin(el));
-  ctx.fillStyle='#0c1a0f';ctx.beginPath();ctx.ellipse(p[0],p[1],rx,ry,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.stroke()}}
+  const cg=ctx.createLinearGradient(0,p[1]-ry,0,p[1]+ry);cg.addColorStop(0,'#4a3a22');cg.addColorStop(.45,'#132012');cg.addColorStop(1,'#050a05');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.ellipse(p[0],p[1],rx,ry,0,0,7);ctx.fill();ctx.strokeStyle='#f6f8f2';ctx.lineWidth=Math.max(1.2,Math.min(3.5,rx*.12));ctx.stroke()}}
  // objects sorted far to near
  const objs=[];
  for(const tr of H.trees){const z=hv(tr.x,tr.y),q=toCam(cam,tr.x,tr.y,z);if(q[2]<.6)continue;objs.push([q[2],()=>drawTree(tr,z,q)])}
- for(const[x,y]of H.stakes){const q=toCam(cam,x,y,hv(x,y));if(q[2]<.4||q[2]>40)continue;objs.push([q[2],()=>{const p=pj(q),u=P(x,y,hv(x,y)+.45);if(!u)return;ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1,.04*cam.F/q[2]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(u[0],u[1]);ctx.stroke()}])}
+ for(const[x,y]of H.stakes){const q=toCam(cam,x,y,hv(x,y));if(q[2]<.4||q[2]>40)continue;objs.push([q[2],()=>{const p=pj(q),u=P(x,y,hv(x,y)+.45);if(!u)return;const lw=Math.max(1.2,.05*cam.F/q[2]);ctx.fillStyle='rgba(0,30,0,.3)';ctx.beginPath();ctx.ellipse(p[0]+lw,p[1],lw*1.8,Math.max(1,lw*.6),0,0,7);ctx.fill();ctx.strokeStyle='#c3cdd4';ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(u[0],u[1]);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=lw*.55;ctx.beginPath();ctx.moveTo(p[0]-lw*.18,p[1]);ctx.lineTo(u[0]-lw*.18,u[1]);ctx.stroke()}])}
  {const q=toCam(cam,c.x,c.y,hv(c.x,c.y));if(q[2]>NEAR)objs.push([q[2]-.01,()=>drawPin(q)])}
  if(H.mat){const q=toCam(cam,H.tee.x,H.tee.y,hv(H.tee.x,H.tee.y));if(q[2]>NEAR)objs.push([q[2]+.02,()=>drawBrush()])}
  {const q=toCam(cam,b.x,b.y,hv(b.x,b.y));if(q[2]>NEAR)objs.push([q[2],()=>drawBall(q)])}
  if(S.vs&&S.mode==='play')S.vs.p.forEach((p,i)=>{if(i===S.vs.cur||!p.strokes||p.done)return;const q=toCam(cam,p.ball.x,p.ball.y,hv(p.ball.x,p.ball.y));if(q[2]>.3)objs.push([q[2],()=>drawOtherBall(p,q)])});
- if(aiming()){const back=1.3*BALL_R+.075+S.L*.85,x=b.x-Math.cos(S.aim)*back,y=b.y-Math.sin(S.aim)*back,q=toCam(cam,x,y,hv(x,y));if(q[2]>NEAR)objs.push([q[2],()=>drawPutter(x,y)])}
+ if(aiming()){const[x,y]=clubPos(),q=toCam(cam,x,y,hv(x,y));if(q[2]>NEAR)objs.push([q[2],()=>drawPutter(x,y)])}
  objs.sort((p,q)=>q[0]-p[0]).forEach(o=>o[1]());
  placeCupIn();
 }
@@ -772,39 +772,76 @@ function drawTree(tr,z,q){
 function drawPin(q){
  const H=S.H,c=H.cup,b=S.ball,z=hv(c.x,c.y),p=pj(q),top=P(c.x,c.y,z+2.1);if(!top)return;const k=cam.F/q[2];
  ctx.globalAlpha=Math.hypot(c.x-b.x,c.y-b.y)<2.5&&S.mode==='play'?.35:1;
- ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1.6,.025*k);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(top[0],top[1]);ctx.stroke();
- const fw=Math.max(16,.5*k),fh=Math.max(10,.32*k),wv=Math.sin(S.t*4)*fh*.12;
- ctx.fillStyle='#e2452c';ctx.beginPath();ctx.moveTo(top[0],top[1]);ctx.quadraticCurveTo(top[0]+fw*.5,top[1]+fh*.15+wv,top[0]+fw,top[1]+fh*.3);ctx.lineTo(top[0],top[1]+fh);ctx.closePath();ctx.fill();
- if(fh>=12){ctx.fillStyle='#fff';ctx.font=`800 ${Math.min(22,fh*.62)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(S.mode==='prac'?S.pracD+'m':String(S.hi+1),top[0]+fw*.36,top[1]+fh*.45)}
+ // 白い旗ざお (右がわに影) と 金の玉
+ const lw=Math.max(2.2,.035*k),line=(dx,w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0]+dx,p[1]);ctx.lineTo(top[0]+dx,top[1]);ctx.stroke()};
+ line(0,lw,'#b9c4cc');line(-lw*.18,lw*.55,'#ffffff');
+ const fw=Math.max(22,.62*k),fh=Math.max(15,.42*k),wv=i=>Math.sin(S.t*4-i*1.5)*fh*.1*(i/3);
+ // 波うつ赤い旗: 4 つの帯を明るさを変えて重ねる
+ const up=[],dn=[];for(let i=0;i<=4;i++){const u=i/4,x=top[0]+fw*u;up.push([x,top[1]+fh*.36*u+wv(i)]);dn.push([x,top[1]+fh*(1-.56*u)+wv(i)])}
+ const shade=['#f4402f','#d92a1e','#ee382a','#c9231a'];
+ for(let i=0;i<4;i++){ctx.fillStyle=shade[i];ctx.beginPath();ctx.moveTo(up[i][0]-(i?.6:0),up[i][1]);ctx.lineTo(up[i+1][0],up[i+1][1]);ctx.lineTo(dn[i+1][0],dn[i+1][1]);ctx.lineTo(dn[i][0]-(i?.6:0),dn[i][1]);ctx.closePath();ctx.fill()}
+ ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();up.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]+1):ctx.moveTo(v[0],v[1]+1));ctx.stroke();
+ if(fh>=15){ctx.fillStyle='#fff';ctx.font=`800 ${Math.min(24,fh*.6)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(S.mode==='prac'?S.pracD+'m':String(S.hi+1),top[0]+fw*.32,top[1]+fh*.54)}
+ const kr=Math.max(2.2,.045*k),kg=ctx.createRadialGradient(top[0]-kr*.35,top[1]-kr*.4,kr*.1,top[0],top[1],kr);kg.addColorStop(0,'#fff6c8');kg.addColorStop(.45,'#f7b928');kg.addColorStop(1,'#a86d08');
+ ctx.fillStyle=kg;ctx.beginPath();ctx.arc(top[0],top[1],kr,0,7);ctx.fill();
  ctx.globalAlpha=1;
 }
 function drawBrush(){
- const H=S.H,x=H.tee.x,y=H.tee.y,z=hv(x,y),pts=[];
- for(let i=0;i<16;i++){const a=i/16*6.2832,rr=S.onBrush?.05:.04;pts.push(P(x+Math.cos(a)*rr,y+Math.sin(a)*rr,z+.002))}
- if(pts.some(p=>!p))return;ctx.fillStyle='#26304a';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();
- const ctr=P(x,y,z+.012);if(!ctr)return;ctx.strokeStyle='#6a7590';ctx.lineWidth=1;for(let i=0;i<16;i+=2){ctx.beginPath();ctx.moveTo(ctr[0],ctr[1]);ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke()}
+ const H=S.H,x=H.tee.x,y=H.tee.y,z=hv(x,y),rr=S.onBrush?.055:.045;
+ const ring=(r,h)=>{const a=[];for(let i=0;i<18;i++){const t=i/18*6.2832;a.push(P(x+Math.cos(t)*r,y+Math.sin(t)*r,z+h))}return a.some(v=>!v)?null:a};
+ const base=ring(rr*1.12,.002),mid=ring(rr,.008);if(!base||!mid)return;
+ const fill=(a,col)=>{ctx.fillStyle=col;ctx.beginPath();a.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fill()};
+ fill(base,'#141b30');fill(mid,'#34436e');
+ // 毛を 1 本ずつ
+ const tip=['#6f83b8','#93a6d6','#56699c'];
+ for(let i=0;i<54;i++){const t=i*2.4,r=rr*Math.sqrt((i+.5)/54)*.96,bx=x+Math.cos(t)*r,by=y+Math.sin(t)*r,a=P(bx,by,z+.008),b=P(bx+Math.cos(t)*r*.12,by+Math.sin(t)*r*.12,z+.022);if(!a||!b)continue;
+  ctx.strokeStyle=tip[i%3];ctx.lineWidth=Math.max(.8,.004*cam.F/Math.max(.5,toCam(cam,bx,by,z)[2]));ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
 }
 const BCOL=[['#ff7a1f','#e04a00'],['#8dff3a','#3fbf00'],['#ff3d9e','#cf0f6c'],['#f4ff2a','#bcc800'],['#2ad8ff','#0098c9']];
 function pickCol(){let c;do{c=BCOL[Math.floor(Math.random()*BCOL.length)]}while(BCOL.length>1&&c===S.ballCol);return c}
+// 球の絵 (img/balls.png は BCOL の順に 5 こ並ぶ)。読めていないときは、ぬりの丸
+const BALL_K=1.9;
+function softShadow(x,y,rx,ry,a){ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(0,34,0,${a})`);g.addColorStop(.6,`rgba(0,34,0,${a*.7})`);g.addColorStop(1,'rgba(0,34,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore()}
+function paintBall(x,y,r,col){
+ const i=BCOL.indexOf(col),im=IMG.balls;
+ if(im&&i>=0){const n=im.width/BCOL.length,d=r*1.02;ctx.drawImage(im,i*n,0,n,im.height,x-d,y-d,d*2,d*2);return}
+ const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.28,col[0]);g.addColorStop(1,col[1]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+}
 function drawBall(q){
  const H=S.H,b=S.ball,c=H.cup;let k=1,al=1,sink=0;
  const inCup=S.phase==='sink'||((S.phase==='done'||S.phase==='turn')&&Math.hypot(b.x-c.x,b.y-c.y)<.01);
  if(inCup){const t=S.phase==='sink'?Math.min(1,S.sinkT/.35):1;sink=t;k=1-.35*t;al=1-.7*t}
- const z=hv(b.x,b.y)+(S.onBrush?.012:0),cen=P(b.x,b.y,z+1.3*BALL_R*(1-2*sink)),gp=pj(q);if(!cen)return;
- const r=Math.max(3.5,1.3*BALL_R*cam.F/q[2])*k,bc=S.ballCol||BCOL[0];ctx.globalAlpha=al;
- ctx.fillStyle='rgba(0,30,0,.35)';ctx.beginPath();ctx.ellipse(gp[0]+r*.3,gp[1],r*1.05,Math.max(1,r*.35),0,0,7);ctx.fill();
- const g=ctx.createRadialGradient(cen[0]-r*.35,cen[1]-r*.4,r*.1,cen[0],cen[1],r);g.addColorStop(0,'#ffffff');g.addColorStop(.28,bc[0]);g.addColorStop(1,bc[1]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(cen[0],Math.min(cen[1],gp[1]-r*.6),r,0,7);ctx.fill();
+ const z=hv(b.x,b.y)+(S.onBrush?.012:0),cen=P(b.x,b.y,z+BALL_K*BALL_R*(1-2*sink)),gp=pj(q);if(!cen)return;
+ const r=Math.max(4.5,BALL_K*BALL_R*cam.F/q[2])*k;ctx.globalAlpha=al;
+ softShadow(gp[0]+r*.35,gp[1],r*1.35,Math.max(1.4,r*.5),.55);
+ paintBall(cen[0],Math.min(cen[1],gp[1]-r*.7),r,S.ballCol||BCOL[0]);
  ctx.globalAlpha=1;
 }
+// クラブ: ヘッドの絵は img/club.png (tools/gfx/parkgolf.py club で、アイコンと同じ形を描いたもの)。
+// 打つ向きから右へ 45 度ひらいて置く (まっすぐ後ろからだと、ヘッドの長さがつぶれて四角く見える)。
+// CLUB は絵の中の座標 (px): a=足もと、b=上の金具の下、t=金具の上、unit=模型の 1 単位、len=ヘッドの長さ
+const CLUB={ax:200,ay:275.4,bx:220.5,by:101.5,tx:200.6,ty:46.4,unit:83.33,len:3};
+const CLUB_M=.165,CLUB_MIN=17,CLUB_OPEN=55*Math.PI/180; // ヘッドの長さ (m、見た目) と、遠くから見るときの最小の長さ (px)
+function clubPos(){const b=S.ball,a=S.aim-CLUB_OPEN,d=CLUB_M/2+BALL_K*BALL_R+.022,back=S.L*.85;return[b.x-Math.cos(a)*d-Math.cos(S.aim)*back,b.y-Math.sin(a)*d-Math.sin(S.aim)*back]}
 function drawPutter(x,y){
- const ca=Math.cos(S.aim),sa=Math.sin(S.aim),rx=sa,ry=-ca,z=hv(x,y),w=.055,dd=.035,hh=.05;
- const c3=(u,v,h)=>toCam(cam,x+rx*u+ca*v,y+ry*u+sa*v,z+h);
- const topf=[c3(-w,-dd,hh),c3(w,-dd,hh),c3(w,dd,hh),c3(-w,dd,hh)],back=[c3(-w,-dd,0),c3(w,-dd,0),c3(w,-dd,hh),c3(-w,-dd,hh)];
- const fill=(qs,col)=>{const p=clipPoly(qs);if(p.length<3)return;ctx.fillStyle=col;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fill()};
- fill(back,'#7a4c26');fill(topf,'#c4925a');fill([c3(-w*.9,-dd*.3,hh+.0005),c3(w*.9,-dd*.3,hh+.0005),c3(w*.9,-dd*.1,hh+.0005),c3(-w*.9,-dd*.1,hh+.0005)],'rgba(110,70,35,.45)');
- // shaft from heel toward the player's hands
- let a=toCam(cam,x-rx*w*.7,y-ry*w*.7,z+hh),g=toCam(cam,x-rx*.4-ca*.05,y-ry*.4-sa*.05,z+.8);
- if(a[2]>NEAR){if(g[2]<NEAR){const t=(NEAR-a[2])/(g[2]-a[2]);g=[a[0]+(g[0]-a[0])*t,a[1]+(g[1]-a[1])*t,NEAR+.001]}const A=pj(a),G=pj(g);ctx.strokeStyle='rgba(45,50,58,.92)';ctx.lineWidth=Math.max(2.5,Math.min(8,.016*cam.F/a[2]));ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(G[0],G[1]);ctx.stroke()}
+ const q=toCam(cam,x,y,hv(x,y));if(q[2]<NEAR)return;const p=pj(q),im=IMG.club;
+ // 遠くから見て大きさを最小に合わせたときは、そのぶん球から離して、球がかくれないようにする
+ const far=Math.max(1,CLUB_MIN/(cam.F/q[2]*CLUB_M)),bp=far>1&&P(S.ball.x,S.ball.y,hv(S.ball.x,S.ball.y));
+ if(bp){const back=S.L*.85,x0=x+Math.cos(S.aim)*back,y0=y+Math.sin(S.aim)*back,p0=P(x0,y0,hv(x0,y0)),gap=CLUB_MIN*.52+6;
+  // 球のすぐ左下に置いて、振りかぶりで引いた分はそのまま足す
+  p[0]=bp[0]-gap*.82+(p0?p[0]-p0[0]:0);p[1]=bp[1]+gap*.57+(p0?p[1]-p0[1]:0)}
+ const ppu=Math.max(cam.F/q[2]*CLUB_M,CLUB_MIN)/CLUB.len,s=ppu/CLUB.unit; // 模型 1 単位の画面上の長さと、絵の縮尺
+ const da=cam.yaw-S.aim,ang=Math.atan2(Math.sin(da),Math.cos(da)*Math.max(.35,Math.sin(cam.pitch)));
+ ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ang);
+ ctx.save();ctx.rotate(-.34);softShadow(0,ppu*.25,ppu*CLUB.len*.66,ppu*1.25,.55);ctx.restore();
+ if(im){ctx.drawImage(im,-CLUB.ax*s,-CLUB.ay*s,im.width*s,im.height*s)}
+ else{ctx.strokeStyle='#b8762f';ctx.lineWidth=ppu*2;ctx.beginPath();ctx.moveTo(-ppu*1.4,-ppu*.4);ctx.lineTo(ppu*1.4,-ppu*1.8);ctx.stroke()}
+ // シャフトは金具の向きのまま、手もと (左上) へ
+ const tx=(CLUB.tx-CLUB.ax)*s,ty=(CLUB.ty-CLUB.ay)*s,dx=CLUB.tx-CLUB.bx,dy=CLUB.ty-CLUB.by,n=Math.hypot(dx,dy),ux=dx/n,uy=dy/n;
+ const len=Math.max(34,.72*cam.F/q[2]),w=Math.max(2,Math.min(9,ppu*.32)),line=(lw,col,a=0,b=1)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(tx+ux*(len*a-1),ty+uy*(len*a-1));ctx.lineTo(tx+ux*len*b,ty+uy*len*b);ctx.stroke()};
+ // 黒い細いシャフトと、上の黒いグリップ
+ ctx.lineCap='butt';line(w,'#15171c');line(w*.26,'rgba(175,190,215,.5)');line(w*1.5,'#101114',.68,1);line(w*1.5,'#dfe3e8',.68,.7);line(w*.3,'rgba(150,160,180,.35)',.72,1);
+ ctx.restore();ctx.lineCap='round';
 }
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);updateCam(dt);draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
