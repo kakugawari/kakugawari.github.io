@@ -21,9 +21,10 @@
 
 ## アイコン
 
-ゲームの絵そのもの (おすべり侍・ブロック・小判・空と地面) を、ゲームの描く関数で描いて作った。
-道具は /mnt/project-files/osuberijump2-icon/ (`render.js` が app.js を node の上で動かし、`icon.js` が絵を組む。
-`@napi-rs/canvas` を使うので、ブラウザが無くても描ける)。iOS の角の丸めで切れないよう、四隅には何も置かない。
+3D (2026-12-24、使う人「おすべりジャンプ2のアイコンも作り直して」)。ぬいぐるみの おすべり侍を大きく、
+奥に ? ブロックと小判、右下に「2」の札。場面は tools/icon3d/scenes/osuberijump2.py。
+直すときは python3 tools/icon3d/make.py osuberijump2。icon.svg は無い。
+侍の姿 (drawSam) を変えたら、アイコンもそろえる。
 
 ## 決めごと
 
