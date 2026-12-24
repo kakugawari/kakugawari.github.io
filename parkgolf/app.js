@@ -517,7 +517,7 @@ function shadeAt(H,x,y){const g=grad(H,x,y),nx=-g[0]*EX,ny=-g[1]*EX,l=Math.hypot
 function bandOf(H,t,x,y){if(t==='fair')return ((Math.floor(y/2)%2)+2)%2?1.05:.97;if(t==='green')return ((Math.floor(x/2)%2)+2)%2?1.035:.975;if(t==='rough'||t==='ob'){const ix=Math.floor(x/2),iy=Math.floor(y/2),h=Math.sin(ix*12.9898+iy*78.233+H.noise)*43758.5453;return .965+(h-Math.floor(h))*.07}return 1}
 const bgL=document.createElement('canvas'),bgLx=bgL.getContext('2d'),bgH=document.createElement('canvas'),bgHx=bgH.getContext('2d');let bg=bgL,bgx=bgLx,bgKey='';
 const IMG={},PAT={};
-['green','fair','rough','sky','tree1','tree2','balls'].forEach(n=>{try{const im=new Image();im.onload=()=>{IMG[n]=im;delete PAT[n+'L'];delete PAT[n+'H'];bgKey='';glKey=''};im.src='img/'+n+(/^(tree|balls)/.test(n)?'.png':'.jpg')}catch(e){}});
+['green','fair','rough','sky','tree1','tree2','balls','club'].forEach(n=>{try{const im=new Image();im.onload=()=>{IMG[n]=im;delete PAT[n+'L'];delete PAT[n+'H'];bgKey='';glKey=''};im.src='img/'+n+(/^(tree|balls|club)/.test(n)?'.png':'.jpg')}catch(e){}});
 const TEX={green:['green',1.2,.93],fringe:['green',1.2,.8],mat:['green',1.2,.72],fair:['fair',2,1],rough:['rough',2.4,1],ob:['rough',2.4,.72]};
 function patOf(n){if(!IMG[n])return null;const k=n+(bgx===bgHx?'H':'L');if(PAT[k]===undefined){try{const p=bgx.createPattern(IMG[n],'repeat');PAT[k]=p&&p.setTransform?p:null}catch(e){PAT[k]=null}}return PAT[k]}
 // ---------- GPU (WebGL) ground and sky ----------
@@ -755,7 +755,7 @@ function draw(){
  if(H.mat){const q=toCam(cam,H.tee.x,H.tee.y,hv(H.tee.x,H.tee.y));if(q[2]>NEAR)objs.push([q[2]+.02,()=>drawBrush()])}
  {const q=toCam(cam,b.x,b.y,hv(b.x,b.y));if(q[2]>NEAR)objs.push([q[2],()=>drawBall(q)])}
  if(S.vs&&S.mode==='play')S.vs.p.forEach((p,i)=>{if(i===S.vs.cur||!p.strokes||p.done)return;const q=toCam(cam,p.ball.x,p.ball.y,hv(p.ball.x,p.ball.y));if(q[2]>.3)objs.push([q[2],()=>drawOtherBall(p,q)])});
- if(aiming()){const back=BALL_K*BALL_R+.085+S.L*.85,x=b.x-Math.cos(S.aim)*back,y=b.y-Math.sin(S.aim)*back,q=toCam(cam,x,y,hv(x,y));if(q[2]>NEAR)objs.push([q[2],()=>drawPutter(x,y)])}
+ if(aiming()){const[x,y]=clubPos(),q=toCam(cam,x,y,hv(x,y));if(q[2]>NEAR)objs.push([q[2],()=>drawPutter(x,y)])}
  objs.sort((p,q)=>q[0]-p[0]).forEach(o=>o[1]());
  placeCupIn();
 }
@@ -817,36 +817,30 @@ function drawBall(q){
  paintBall(cen[0],Math.min(cen[1],gp[1]-r*.7),r,S.ballCol||BCOL[0]);
  ctx.globalAlpha=1;
 }
-// クラブ: アイコンと同じ、丸い木のヘッドに金の輪。ヘッドは打つ向きに寝ている (u = 向き、v = 右、h = 上)
-const WOOD=[196,124,58],BRASS=[232,184,76],FACE=[104,52,26];
+// クラブ: ヘッドの絵は img/club.png (tools/gfx/parkgolf.py club で、アイコンと同じ形を描いたもの)。
+// 打つ向きから右へ 45 度ひらいて置く (まっすぐ後ろからだと、ヘッドの長さがつぶれて四角く見える)。
+// CLUB は絵の中の座標 (px): a=足もと、b=上の金具の下、t=金具の上、unit=模型の 1 単位、len=ヘッドの長さ
+const CLUB={ax:200,ay:269.6,bx:194.3,by:142.2,tx:169.3,ty:72.8,unit:80,len:3.82};
+const CLUB_M=.2,CLUB_MIN=30; // ヘッドの長さ (m、見た目) と、遠くから見るときの最小の長さ (px)
+function clubPos(){const b=S.ball,a=S.aim-Math.PI/4,d=CLUB_M/2+BALL_K*BALL_R+.022,back=S.L*.85;return[b.x-Math.cos(a)*d-Math.cos(S.aim)*back,b.y-Math.sin(a)*d-Math.sin(S.aim)*back]}
 function drawPutter(x,y){
- const ca=Math.cos(S.aim),sa=Math.sin(S.aim),rx=sa,ry=-ca,z=hv(x,y),R=.038,N=18;
- const at=(u,v,h)=>[x+ca*u+rx*v,y+sa*u+ry*v,z+h],C=p=>toCam(cam,p[0],p[1],p[2]);
- const path=a=>{const p=clipPoly(a.map(C));if(p.length<3)return false;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();return true};
- const L=[-.45,-.35,.82],tone=(c,k,sp)=>`rgb(${c.map(v=>Math.round(Math.min(255,v*k+255*sp))).join()})`;
- const lit=(n)=>Math.max(0,n[0]*L[0]+n[1]*L[1]+n[2]*L[2]);
- const nrm=t=>[rx*Math.cos(t),ry*Math.cos(t),Math.sin(t)];
- const facing=(p,n)=>(cam.x-p[0])*n[0]+(cam.y-p[1])*n[1]+(cam.z-p[2])*n[2]>0;
- const s0=C(at(.01,0,0));if(s0[2]>NEAR){const g=pj(s0);softShadow(g[0],g[1],.085*cam.F/s0[2],.04*cam.F/s0[2],.5)}
- // 側面: 手前ではない端から順に (カメラは後ろにいるので、前の端から)
- const side=(u0,u1,r,col,gloss,grain)=>{
-  for(let i=0;i<N;i++){const t0=i/N*6.2832,t1=(i+1)/N*6.2832,tm=(t0+t1)/2,n=nrm(tm),mid=at((u0+u1)/2,r*Math.cos(tm),R+r*Math.sin(tm));
-   if(!facing(mid,n))continue;
-   const l=lit(n),k=.5+.62*l+(grain?[0,-.07,.05,-.02,-.11,.03][i%6]:0),sp=Math.pow(l,14)*gloss;
-   if(!path([at(u0,r*Math.cos(t0),R+r*Math.sin(t0)),at(u1,r*Math.cos(t0),R+r*Math.sin(t0)),at(u1,r*Math.cos(t1),R+r*Math.sin(t1)),at(u0,r*Math.cos(t1),R+r*Math.sin(t1))]))continue;
-   ctx.fillStyle=ctx.strokeStyle=tone(col,k,sp);ctx.lineWidth=.6;ctx.fill();ctx.stroke()}
- };
- const cap=(u,r,col,k)=>{const n=[-ca,-sa,0];if(!facing(at(u,0,R),n))return;const a=[];for(let i=0;i<N;i++){const t=i/N*6.2832;a.push(at(u,r*Math.cos(t),R+r*Math.sin(t)))}if(path(a)){ctx.fillStyle=tone(col,k,0);ctx.fill()}};
- side(.045,.064,R*1.04,FACE,.35);cap(.045,R*1.04,FACE,.8);
- side(.033,.045,R*1.07,BRASS,.55);
- side(-.046,.033,R,WOOD,.45,true);
- side(-.058,-.046,R*.92,BRASS,.55);cap(-.058,R*.92,BRASS,.82);cap(-.0585,R*.6,WOOD,.95);
- // 柄: 金の根元 → 黒いシャフト → 手もと
- const a=C(at(-.012,-R*.25,R*1.85));let g=toCam(cam,x-rx*.4-ca*.05,y-ry*.4-sa*.05,z+.8);
- if(a[2]>NEAR){if(g[2]<NEAR){const t=(NEAR-a[2])/(g[2]-a[2]);g=[a[0]+(g[0]-a[0])*t,a[1]+(g[1]-a[1])*t,NEAR+.001]}
-  const A=pj(a),G=pj(g),w=Math.max(3,Math.min(9,.019*cam.F/a[2])),seg=(f0,f1,lw,col)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(A[0]+(G[0]-A[0])*f0,A[1]+(G[1]-A[1])*f0);ctx.lineTo(A[0]+(G[0]-A[0])*f1,A[1]+(G[1]-A[1])*f1);ctx.stroke()};
-  ctx.lineCap='butt';seg(0,1,w,'#23272f');seg(0,1,w*.28,'rgba(190,205,225,.55)');
-  seg(.11,.15,w*1.25,'#e9eef3');seg(0,.11,w*1.75,'#c8921f');seg(0,.11,w*.5,'#ffe49a');ctx.lineCap='round'}
+ const q=toCam(cam,x,y,hv(x,y));if(q[2]<NEAR)return;const p=pj(q),im=IMG.club;
+ // 遠くから見て大きさを最小に合わせたときは、そのぶん球から離して、球がかくれないようにする
+ const far=Math.max(1,CLUB_MIN/(cam.F/q[2]*CLUB_M)),bp=far>1&&P(S.ball.x,S.ball.y,hv(S.ball.x,S.ball.y));
+ if(bp){const back=S.L*.85,x0=x+Math.cos(S.aim)*back,y0=y+Math.sin(S.aim)*back,p0=P(x0,y0,hv(x0,y0)),gap=CLUB_MIN*.52+6;
+  // 球のすぐ左下に置いて、振りかぶりで引いた分はそのまま足す
+  p[0]=bp[0]-gap*.9+(p0?p[0]-p0[0]:0);p[1]=bp[1]+gap*.44+(p0?p[1]-p0[1]:0)}
+ const ppu=Math.max(cam.F/q[2]*CLUB_M,CLUB_MIN)/CLUB.len,s=ppu/CLUB.unit; // 模型 1 単位の画面上の長さと、絵の縮尺
+ const da=cam.yaw-S.aim,ang=Math.atan2(Math.sin(da),Math.cos(da)*Math.max(.35,Math.sin(cam.pitch)));
+ ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ang);
+ ctx.save();ctx.rotate(-.46);softShadow(0,ppu*.25,ppu*CLUB.len*.66,ppu*1.25,.55);ctx.restore();
+ if(im){ctx.drawImage(im,-CLUB.ax*s,-CLUB.ay*s,im.width*s,im.height*s)}
+ else{ctx.strokeStyle='#b8762f';ctx.lineWidth=ppu*2;ctx.beginPath();ctx.moveTo(-ppu*1.4,-ppu*.4);ctx.lineTo(ppu*1.4,-ppu*1.8);ctx.stroke()}
+ // シャフトは金具の向きのまま、手もと (左上) へ
+ const tx=(CLUB.tx-CLUB.ax)*s,ty=(CLUB.ty-CLUB.ay)*s,dx=CLUB.tx-CLUB.bx,dy=CLUB.ty-CLUB.by,n=Math.hypot(dx,dy),ux=dx/n,uy=dy/n;
+ const len=Math.max(34,.72*cam.F/q[2]),w=Math.max(2.4,Math.min(10,ppu*.36)),line=(lw,col)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(tx-ux,ty-uy);ctx.lineTo(tx+ux*len,ty+uy*len);ctx.stroke()};
+ ctx.lineCap='butt';line(w,'#23272f');line(w*.28,'rgba(190,205,225,.55)');
+ ctx.restore();ctx.lineCap='round';
 }
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);updateCam(dt);draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}

@@ -3,9 +3,9 @@ parkgolf.py — パークゴルフのゲーム内の絵 (parkgolf/img/) を、3D
 
   python3 -m pip install bpy pillow
   python3 tools/gfx/parkgolf.py            ぜんぶ描く
-  python3 tools/gfx/parkgolf.py sky balls  選んで描く (sky / trees / grass / balls / title)
+  python3 tools/gfx/parkgolf.py sky balls  選んで描く (sky / trees / grass / balls / club / title)
 
-描く物: 空 (ぐるっと一周つながる)・広葉樹・松・芝 3 種 (継ぎ目なし)・球 5 色・タイトルの絵。
+描く物: 空 (ぐるっと一周つながる)・広葉樹・松・芝 3 種 (継ぎ目なし)・球 5 色・クラブ・タイトルの絵。
 """
 import importlib.util
 import math
@@ -21,6 +21,7 @@ sys.dont_write_bytecode = True
 
 import bpy  # bmesh と mathutils は bpy を読んでから
 import bmesh
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector, noise
 from PIL import Image, ImageEnhance
 
@@ -379,6 +380,69 @@ def draw_balls():
     sheet.save(os.path.join(OUT, 'balls.png'), optimize=True)
 
 
+# ---------------------------------------------------------------- クラブ
+CLUB_W, CLUB_H, CLUB_SCALE = 400, 330, 5.0   # 絵の大きさと、横に入る長さ (模型の単位)
+
+
+def draw_club():
+    """アイコンと同じ形のヘッド (樽形の木・打つ面・金の輪・上の金具) を、ゲームの目線から描く。
+    打つ向き (画面の上) から右へ 45 度ひらいて、ヘッドの長さが見えるようにする。シャフトは app.js が描く。
+    描いたあと、app.js の CLUB に書く座標 (px) を表示する"""
+    reset()
+    random.seed(7)
+    wood = noise_mat('wood', ['#6b3413', '#a8602a', '#c8853f', '#8a4a1c', '#d79a52'], scale=1.3,
+                     rough=0.28, stretch=(2.6, 2.6, 0.22), coat=0.8)
+    dark = noise_mat('darkwood', ['#3a1a08', '#5c2c10', '#47200b'], scale=2, rough=0.25, stretch=(3, 3, .5), coat=0.8)
+    brass = mat('brass', '#e0b25a', rough=0.22, metal=1.0)
+    chrome = mat('chrome', '#d8dde3', rough=0.18, metal=1.0)
+    head = bpy.data.objects.new('head', None)
+    bpy.context.scene.collection.objects.link(head)
+    cx = 1.71   # アイコンの部品をそのまま使い、長さのまんなかを原点にする
+
+    def part(a, b, r, m, **kw):
+        o = rod((a + cx, 0, 0), (b + cx, 0, 0), r, m, **kw)
+        o.parent = head
+
+    part(-3.4, -0.05, 0.98, wood, r2=1.08, bevel=0.32)
+    part(-0.12, 0.16, 1.06, dark, bevel=0.07)
+    part(0.12, 0.2, 0.62, brass, bevel=0.03)
+    part(-3.62, -3.34, 0.86, brass, bevel=0.1)
+    part(-3.67, -3.6, 0.5, dark, bevel=0.03)
+    part(-0.55, -0.38, 1.085, brass, bevel=0.04)
+    part(-2.95, -2.82, 1.02, brass, bevel=0.04)
+    yaw = math.radians(45)   # 模型の x (打つ面の向き) を、右前 45 度へ
+    head.rotation_euler = (0, 0, yaw)
+    bpy.context.view_layer.update()
+    # 上の金具: 手もと (左上) の向きに立てる。向きは世界の座標で決める
+    base = head.matrix_world @ Vector((-0.1, 0, 0.82))
+    up = Vector((-0.25, 0.0, 0.8)).normalized()
+    top = base + up * 1.05
+    rod(base, base + up * 0.95, 0.34, brass, r2=0.27, bevel=0.05)
+    rod(base + up * 0.9, top, 0.25, chrome, bevel=0.03)
+    flat_world('#e4e6ea', 0.55)
+    floor = mesh('floor', [(-9, -9, -1.12), (9, -9, -1.12), (9, 9, -1.12), (-9, 9, -1.12)], [(0, 1, 2, 3)],
+                 mat('floor', '#69bd2c', rough=1.0, spec=0.0))
+    floor.visible_camera = False
+    floor.visible_glossy = False   # 金具が芝の緑に染まらないように
+    sun((-0.5, -0.45, 0.72), 2.6, color=(1.0, 0.93, 0.8), angle=14)
+    sun((0.8, 0.45, 0.45), 1.2, color=(1.0, 0.85, 0.6), angle=6)
+    el = math.radians(30)
+    aim = Vector((0, 0, 0.45))
+    cam = ortho(aim + Vector((0, -20 * math.cos(el), 20 * math.sin(el))), aim, CLUB_SCALE)
+    im = shoot(CLUB_W, CLUB_H, samples=96, transparent=True)
+    im.quantize(colors=250, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(
+        os.path.join(OUT, 'club.png'), optimize=True)
+    bpy.context.view_layer.update()
+
+    def px(p):
+        v = world_to_camera_view(bpy.context.scene, cam, p)
+        return round(v.x * CLUB_W, 1), round((1 - v.y) * CLUB_H, 1)
+
+    head_len = 3.82
+    print('CLUB: 足もと %s 金具の下 %s 金具の上 %s  1 単位 = %.2f px  長さ %.2f 単位' % (
+        px(Vector((0, 0, -1.06))), px(base), px(top), CLUB_W / CLUB_SCALE, head_len))
+
+
 # ---------------------------------------------------------------- タイトルの絵
 def draw_title():
     """アイコンと同じ場面を横長にして、タイトル画面の絵にする"""
@@ -403,7 +467,7 @@ def draw_title():
 
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['sky', 'trees', 'grass', 'balls', 'title']
+    todo = sys.argv[1:] or ['sky', 'trees', 'grass', 'balls', 'club', 'title']
     for t in todo:
-        {'sky': draw_sky, 'trees': draw_trees, 'grass': draw_grass, 'balls': draw_balls, 'title': draw_title}[t]()
+        {'sky': draw_sky, 'trees': draw_trees, 'grass': draw_grass, 'balls': draw_balls, 'club': draw_club, 'title': draw_title}[t]()
         print('描いた: ' + t)
