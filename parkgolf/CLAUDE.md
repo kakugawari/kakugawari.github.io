@@ -38,5 +38,5 @@
 - 池は置かない。4 番は池のかわりに丘 (おかのよこみち)
 - ホール開始のカードに 1 打目の説明は書かない
 - 記録は殻の Shell.createStore (kakugawari:parkgolf) の data.kv (best・slope など)。アーティファクトでは localStorage (pg1-*)
-- アイコンの PNG は icon.svg と同じ絵。この時の作業場所には playwright のブラウザが無く、PNG は別の道具で描いた。
-  icon.svg を描き替えたら node tools/make-icon.js parkgolf で作り直す
+- アイコンは 3D (芝の上の木のクラブとオレンジの球、奥に旗。2026-12-24 に使う人が 3 案から選んだ)。
+  直すときは tools/icon3d/scenes/parkgolf.py を直して python3 tools/icon3d/make.py parkgolf。icon.svg は無い

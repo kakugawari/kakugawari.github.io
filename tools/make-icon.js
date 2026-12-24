@@ -1,5 +1,6 @@
 /*
  * make-icon.js — アプリの icon.svg から、ホーム画面用の PNG を作る。
+ * ★ これはドット絵など SVG で描くアイコン用。ふつうのアプリは tools/icon3d/ の 3D で作る (icon3d/README.md)。
  *
  *   node tools/make-icon.js <フォルダ名>
  *     → <フォルダ名>/apple-touch-icon.png (180) ・ icon-192.png ・ icon-512.png
@@ -16,6 +17,10 @@ const path = require('node:path');
   const [folder, ...specs] = process.argv.slice(2);
   if (!folder) { console.error('使い方: node tools/make-icon.js <フォルダ名> [名前.png:大きさ …]'); process.exit(2); }
   const dir = path.resolve(__dirname, '..', folder);
+  if (fs.existsSync(path.join(__dirname, 'icon3d', 'scenes', folder + '.py'))) {
+    console.error(`${folder} のアイコンは 3D で作っている。python3 tools/icon3d/make.py ${folder} を使う`);
+    process.exit(2);
+  }
   const { chromium } = require('playwright');
   const svg = fs.readFileSync(path.join(dir, 'icon.svg'), 'utf8')
     .replace(/(<rect\b[^>]*?)\s+rx="[^"]*"/, '$1');   // いちばん外の地だけ角を四角に

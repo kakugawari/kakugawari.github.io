@@ -103,7 +103,7 @@ if (require.main === module) {
     console.log(`作った: ${id}/ (${r.name}${r.color ? '、色 ' + r.color : ''})`);
     if (r.engines) console.log(`エンジン: ${r.engines.join(', ')}  (${id}/engines/ に写した)`);
     console.log(`公開先: https://kakugawari.github.io/${id}/`);
-    console.log(`つぎ: ${id}/icon.svg を描き替えて  node tools/make-icon.js ${id}`);
+    console.log(`つぎ: アイコンを作る (3D: tools/icon3d/README.md。ドット絵のゲームだけ ${id}/icon.svg と node tools/make-icon.js ${id})`);
   } catch (e) {
     console.error('使い方: node tools/new-app.js <フォルダ名> <名前> [短い名前] [色] [--engines エンジン,エンジン]\n  ' + e.message);
     process.exit(2);
