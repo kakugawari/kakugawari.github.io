@@ -46,8 +46,10 @@
    - **React (JSX) のアーティファクト**は、この道具では変換しない。ビルドを挟まない決めごとなので、
      `React.createElement` か `htm` で書き直し、React 本体は cdnjs から読み込む
    - **`window.claude.*`** (Claude の中でしか動かない機能) は公開先では動かない。外すか、使う人に相談する
-5. **ホーム画面のアイコンを作る。** `<フォルダ名>/icon.svg` をそのアプリの絵にして
-   `node tools/make-icon.js <フォルダ名>` (iOS は SVG を使えないので PNG を 3 枚作る)
+5. **ホーム画面のアイコンを作る。** 3D で描く (`tools/icon3d/README.md`)。
+   平らな図形の SVG で済ませない (使う人「安そうなイラストに見える」)。
+   ドット絵のゲームだけは、ゲームの絵で `<フォルダ名>/icon.svg` を描いて `node tools/make-icon.js <フォルダ名>`
+   (どちらも、iOS は SVG を使えないので PNG を 3 枚作る)
 6. **アプリのことを書く。** `<フォルダ名>/CLAUDE.md` に、何のアプリか・使う人と決めたことを書く
 7. **確かめる。** `npm test` と `node tools/browser-check.js <フォルダ名>` を両方流し、
    `npm start` で開いて iPhone 16 Plus の幅 (430pt) のスクリーンショットを撮って目で見る。
@@ -199,7 +201,8 @@ tools/
   new-app.js                  新しいアプリのフォルダを作る (--engines でエンジンも選ぶ)
   engines.js                  共通エンジンを、アプリに足す・外す・入れ替える・比べる
   import-artifact.js          アーティファクト (1 枚の HTML) をフォルダの形に分ける
-  make-icon.js                icon.svg から PNG のアイコンを作る
+  icon3d/                     3D のアイコンを描く道具と、アプリごとの場面 (README.md)
+  make-icon.js                icon.svg から PNG のアイコンを作る (ドット絵など)
   build-site.js               公開用の _site を作る (アプリごとに版の番号とオフライン用の一覧を入れる)
   browser-check.js            ブラウザで動かすテスト
   changed-apps.js             変わったアプリを調べる (Actions が使う)
