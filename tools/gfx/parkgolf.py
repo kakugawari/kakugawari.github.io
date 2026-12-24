@@ -25,6 +25,7 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector, noise
 from PIL import Image, ImageEnhance
 
+import parkclub
 from kit import lin, mat, noise_mat, obj, reset, rod, sphere, sun
 
 OUT = os.path.join(ROOT, 'parkgolf', 'img')
@@ -381,46 +382,26 @@ def draw_balls():
 
 
 # ---------------------------------------------------------------- クラブ
-CLUB_W, CLUB_H, CLUB_SCALE = 400, 330, 5.0   # 絵の大きさと、横に入る長さ (模型の単位)
+CLUB_W, CLUB_H, CLUB_SCALE = 400, 330, 4.8   # 絵の大きさと、横に入る長さ (模型の単位)
+CLUB_OPEN = 55   # 打つ向きから右へひらく角度
 
 
 def draw_club():
-    """アイコンと同じ形のヘッド (樽形の木・打つ面・金の輪・上の金具) を、ゲームの目線から描く。
-    打つ向き (画面の上) から右へ 45 度ひらいて、ヘッドの長さが見えるようにする。シャフトは app.js が描く。
+    """アイコンと同じヘッド (tools/icon3d/parkclub.py) を、ゲームの目線から描く。
+    打つ向き (画面の上) から右へ CLUB_OPEN 度ひらいて、ドームの形が横から分かるようにする。シャフトは app.js が描く。
     描いたあと、app.js の CLUB に書く座標 (px) を表示する"""
     reset()
     random.seed(7)
-    wood = noise_mat('wood', ['#6b3413', '#a8602a', '#c8853f', '#8a4a1c', '#d79a52'], scale=1.3,
-                     rough=0.28, stretch=(2.6, 2.6, 0.22), coat=0.8)
-    dark = noise_mat('darkwood', ['#3a1a08', '#5c2c10', '#47200b'], scale=2, rough=0.25, stretch=(3, 3, .5), coat=0.8)
-    brass = mat('brass', '#e0b25a', rough=0.22, metal=1.0)
-    chrome = mat('chrome', '#d8dde3', rough=0.18, metal=1.0)
-    head = bpy.data.objects.new('head', None)
-    bpy.context.scene.collection.objects.link(head)
-    cx = 1.71   # アイコンの部品をそのまま使い、長さのまんなかを原点にする
-
-    def part(a, b, r, m, **kw):
-        o = rod((a + cx, 0, 0), (b + cx, 0, 0), r, m, **kw)
-        o.parent = head
-
-    part(-3.4, -0.05, 0.98, wood, r2=1.08, bevel=0.32)
-    part(-0.12, 0.16, 1.06, dark, bevel=0.07)
-    part(0.12, 0.2, 0.62, brass, bevel=0.03)
-    part(-3.62, -3.34, 0.86, brass, bevel=0.1)
-    part(-3.67, -3.6, 0.5, dark, bevel=0.03)
-    part(-0.55, -0.38, 1.085, brass, bevel=0.04)
-    part(-2.95, -2.82, 1.02, brass, bevel=0.04)
-    yaw = math.radians(45)   # 模型の x (打つ面の向き) を、右前 45 度へ
-    head.rotation_euler = (0, 0, yaw)
+    head = parkclub.head()
+    head.rotation_euler = (0, 0, math.radians(90 - CLUB_OPEN))   # 模型の x (打つ面の向き) を回す
     bpy.context.view_layer.update()
-    # 上の金具: 手もと (左上) の向きに立てる。向きは世界の座標で決める
-    base = head.matrix_world @ Vector((-0.1, 0, 0.82))
+    # 付け根: 手もと (左上) の向きに立てる。向きは世界の座標で決める
+    base = head.matrix_world @ Vector(parkclub.SHAFT_AT)
     up = Vector((-0.25, 0.0, 0.8)).normalized()
-    top = base + up * 1.05
-    rod(base, base + up * 0.95, 0.34, brass, r2=0.27, bevel=0.05)
-    rod(base + up * 0.9, top, 0.25, chrome, bevel=0.03)
+    top = parkclub.neck(base, up)
     flat_world('#e4e6ea', 0.55)
-    floor = mesh('floor', [(-9, -9, -1.12), (9, -9, -1.12), (9, 9, -1.12), (-9, 9, -1.12)], [(0, 1, 2, 3)],
+    floor = mesh('floor', [(-9, -9, -parkclub.BOTTOM - .03), (9, -9, -parkclub.BOTTOM - .03),
+                           (9, 9, -parkclub.BOTTOM - .03), (-9, 9, -parkclub.BOTTOM - .03)], [(0, 1, 2, 3)],
                  mat('floor', '#69bd2c', rough=1.0, spec=0.0))
     floor.visible_camera = False
     floor.visible_glossy = False   # 金具が芝の緑に染まらないように
@@ -438,9 +419,8 @@ def draw_club():
         v = world_to_camera_view(bpy.context.scene, cam, p)
         return round(v.x * CLUB_W, 1), round((1 - v.y) * CLUB_H, 1)
 
-    head_len = 3.82
     print('CLUB: 足もと %s 金具の下 %s 金具の上 %s  1 単位 = %.2f px  長さ %.2f 単位' % (
-        px(Vector((0, 0, -1.06))), px(base), px(top), CLUB_W / CLUB_SCALE, head_len))
+        px(Vector((0, 0, -parkclub.BOTTOM))), px(base), px(top), CLUB_W / CLUB_SCALE, parkclub.LENGTH))
 
 
 # ---------------------------------------------------------------- タイトルの絵

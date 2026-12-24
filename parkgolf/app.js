@@ -820,26 +820,27 @@ function drawBall(q){
 // クラブ: ヘッドの絵は img/club.png (tools/gfx/parkgolf.py club で、アイコンと同じ形を描いたもの)。
 // 打つ向きから右へ 45 度ひらいて置く (まっすぐ後ろからだと、ヘッドの長さがつぶれて四角く見える)。
 // CLUB は絵の中の座標 (px): a=足もと、b=上の金具の下、t=金具の上、unit=模型の 1 単位、len=ヘッドの長さ
-const CLUB={ax:200,ay:269.6,bx:194.3,by:142.2,tx:169.3,ty:72.8,unit:80,len:3.82};
-const CLUB_M=.2,CLUB_MIN=30; // ヘッドの長さ (m、見た目) と、遠くから見るときの最小の長さ (px)
-function clubPos(){const b=S.ball,a=S.aim-Math.PI/4,d=CLUB_M/2+BALL_K*BALL_R+.022,back=S.L*.85;return[b.x-Math.cos(a)*d-Math.cos(S.aim)*back,b.y-Math.sin(a)*d-Math.sin(S.aim)*back]}
+const CLUB={ax:200,ay:275.4,bx:220.5,by:101.5,tx:200.6,ty:46.4,unit:83.33,len:3};
+const CLUB_M=.165,CLUB_MIN=17,CLUB_OPEN=55*Math.PI/180; // ヘッドの長さ (m、見た目) と、遠くから見るときの最小の長さ (px)
+function clubPos(){const b=S.ball,a=S.aim-CLUB_OPEN,d=CLUB_M/2+BALL_K*BALL_R+.022,back=S.L*.85;return[b.x-Math.cos(a)*d-Math.cos(S.aim)*back,b.y-Math.sin(a)*d-Math.sin(S.aim)*back]}
 function drawPutter(x,y){
  const q=toCam(cam,x,y,hv(x,y));if(q[2]<NEAR)return;const p=pj(q),im=IMG.club;
  // 遠くから見て大きさを最小に合わせたときは、そのぶん球から離して、球がかくれないようにする
  const far=Math.max(1,CLUB_MIN/(cam.F/q[2]*CLUB_M)),bp=far>1&&P(S.ball.x,S.ball.y,hv(S.ball.x,S.ball.y));
  if(bp){const back=S.L*.85,x0=x+Math.cos(S.aim)*back,y0=y+Math.sin(S.aim)*back,p0=P(x0,y0,hv(x0,y0)),gap=CLUB_MIN*.52+6;
   // 球のすぐ左下に置いて、振りかぶりで引いた分はそのまま足す
-  p[0]=bp[0]-gap*.9+(p0?p[0]-p0[0]:0);p[1]=bp[1]+gap*.44+(p0?p[1]-p0[1]:0)}
+  p[0]=bp[0]-gap*.82+(p0?p[0]-p0[0]:0);p[1]=bp[1]+gap*.57+(p0?p[1]-p0[1]:0)}
  const ppu=Math.max(cam.F/q[2]*CLUB_M,CLUB_MIN)/CLUB.len,s=ppu/CLUB.unit; // 模型 1 単位の画面上の長さと、絵の縮尺
  const da=cam.yaw-S.aim,ang=Math.atan2(Math.sin(da),Math.cos(da)*Math.max(.35,Math.sin(cam.pitch)));
  ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ang);
- ctx.save();ctx.rotate(-.46);softShadow(0,ppu*.25,ppu*CLUB.len*.66,ppu*1.25,.55);ctx.restore();
+ ctx.save();ctx.rotate(-.34);softShadow(0,ppu*.25,ppu*CLUB.len*.66,ppu*1.25,.55);ctx.restore();
  if(im){ctx.drawImage(im,-CLUB.ax*s,-CLUB.ay*s,im.width*s,im.height*s)}
  else{ctx.strokeStyle='#b8762f';ctx.lineWidth=ppu*2;ctx.beginPath();ctx.moveTo(-ppu*1.4,-ppu*.4);ctx.lineTo(ppu*1.4,-ppu*1.8);ctx.stroke()}
  // シャフトは金具の向きのまま、手もと (左上) へ
  const tx=(CLUB.tx-CLUB.ax)*s,ty=(CLUB.ty-CLUB.ay)*s,dx=CLUB.tx-CLUB.bx,dy=CLUB.ty-CLUB.by,n=Math.hypot(dx,dy),ux=dx/n,uy=dy/n;
- const len=Math.max(34,.72*cam.F/q[2]),w=Math.max(2.4,Math.min(10,ppu*.36)),line=(lw,col)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(tx-ux,ty-uy);ctx.lineTo(tx+ux*len,ty+uy*len);ctx.stroke()};
- ctx.lineCap='butt';line(w,'#23272f');line(w*.28,'rgba(190,205,225,.55)');
+ const len=Math.max(34,.72*cam.F/q[2]),w=Math.max(2,Math.min(9,ppu*.32)),line=(lw,col,a=0,b=1)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(tx+ux*(len*a-1),ty+uy*(len*a-1));ctx.lineTo(tx+ux*len*b,ty+uy*len*b);ctx.stroke()};
+ // 黒い細いシャフトと、上の黒いグリップ
+ ctx.lineCap='butt';line(w,'#15171c');line(w*.26,'rgba(175,190,215,.5)');line(w*1.5,'#101114',.68,1);line(w*1.5,'#dfe3e8',.68,.7);line(w*.3,'rgba(150,160,180,.35)',.72,1);
  ctx.restore();ctx.lineCap='round';
 }
 let last=performance.now();
