@@ -64,6 +64,8 @@ button:focus-visible{outline:3px solid var(--shu);outline-offset:3px}
 #rb i{position:absolute;inset:0;background:var(--ink);transform-origin:0 50%;transform:scaleX(0)}
 #menu{display:grid;place-items:center;background:#f4f0e4f5}
 #menu>div{width:min(350px,88%)}#man p{text-align:center;margin-bottom:10px}#man dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:0 0 18px;font-size:15px;line-height:1.45}#man dt{color:var(--shu)}#man dd{margin:0;font-weight:500}
+/* 画面が低いとき (Safari で開いたとき) は、説明の一覧だけ指で送る。「もどる」が画面の外へ出ないように */
+#man dl{max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);overflow-y:auto;touch-action:pan-y}
 #ver{margin-top:12px;text-align:center;font-size:12px;color:var(--wash)}
 #menu h2{font-weight:400;font-size:40px;text-align:center;margin-bottom:8px}
 #none{display:grid;place-items:center;padding:30px;text-align:center;background:var(--paper)}

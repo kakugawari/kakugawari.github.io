@@ -14,13 +14,7 @@ module.exports = async function (page, t) {
   t.ok(fit.top === 0 && Math.abs(fit.bottom - fit.h) <= 1, `絵が画面のいちばん上から下まである (${fit.top}〜${fit.bottom} / ${fit.h})`);
   t.ok(/244, 240, 228/.test(fit.paper), '下地は紙の色 (帯の色と同じ)');
 
-  const shot = async (name) => {
-    await page.evaluate(() => window.__app.shot());
-    const b = await page.screenshot({ type: 'jpeg', quality: 45, scale: 'css' });
-    console.log(`SHOT ${name} ${b.toString('base64')}`);
-  };
   await page.evaluate(() => window.__app.run(120, 4));
-  await shot('title');
 
   await page.locator('#go').tap();
   t.ok(await page.evaluate(() => window.__app.mode === 'ready'), 'いざ、ぬり合い で始まる');
@@ -28,15 +22,17 @@ module.exports = async function (page, t) {
   const play = await page.evaluate(() => ({ mode: window.__app.mode, left: window.__app.left, pct: window.__app.pct, area: window.__app.area }));
   t.ok(play.mode === 'play' && play.left < 55 && play.area > 100 && play.pct[0] > 0 && play.pct[1] > 0,
     `墨と朱がぬれていく (のこり ${play.left.toFixed(1)} 秒、墨 ${play.pct[0].toFixed(0)}% 朱 ${play.pct[1].toFixed(0)}%)`);
-  await shot('play');
 
   await page.locator('#pause').tap();
   const ver = await page.locator('#ver').textContent();
   t.ok(/^版 \S+/.test(ver), `とめると版の番号が出る (${ver})`);
   await page.locator('#toMan').tap();
-  const man = await page.evaluate(() => document.querySelector('#man').getBoundingClientRect().height);
-  t.ok(man <= 932 - 59 - 34, `操作説明が時計の帯と下の線のあいだに収まる (${Math.round(man)}pt)`);
-  await shot('manual');
+  const man = await page.evaluate(() => {
+    const b = document.getElementById('manBack').getBoundingClientRect();
+    return { top: document.querySelector('#man h2').getBoundingClientRect().top, bottom: b.bottom, h: innerHeight };
+  });
+  // 見張り役: 低い画面 (Safari) でも「もどる」が押せる
+  t.ok(man.top >= 0 && man.bottom <= man.h, `操作説明の見出しから「もどる」まで画面に入る (${Math.round(man.top)}〜${Math.round(man.bottom)} / ${man.h})`);
   await page.locator('#manBack').tap();
   await page.locator('#sSnd').tap();
   await page.locator('#resume').tap();
@@ -44,7 +40,6 @@ module.exports = async function (page, t) {
   await page.evaluate(() => { window.__app.left = 0.01; window.__app.run(480, 8); });
   const end = await page.evaluate(() => ({ mode: window.__app.mode, win: document.getElementById('win').textContent }));
   t.ok(end.mode === 'over' && end.win.length > 0, `時間切れで勝ち負けが出る (${end.win})`);
-  await shot('over');
 
   await page.waitForTimeout(600);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('kakugawari:suminuri') || 'null'));
