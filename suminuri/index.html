@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f4f0e4">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<title>すみぬり合戦</title>
+<meta name="apple-mobile-web-app-title" content="すみぬり">
+<meta name="claude:search" content="和紙の広場を墨の黒と朱色で塗り合う3Dの陣取りアクションゲーム。おすべり侍を動かして墨を撃ち、60秒で広く塗ったほうが勝ち。相手はコンピューターの朱にんじゃ。墨は本物の流体計算でにじんで乾く。スマホの縦画面向けの試作。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main id="stage">
+<canvas id="gl" aria-label="和紙の広場"></canvas>
+
+<div id="hud" class="full" hidden>
+  <div id="look"></div><div id="move"></div>
+  <div id="base"><div id="nub"></div></div>
+  <div id="bar"><i id="bi"></i><i id="br"></i><b id="pi">墨 0%</b><b id="pr">朱 0%</b></div>
+  <div id="clock" class="boku">60</div>
+  <button id="pause">とめる</button><div id="fps"></div>
+  <button id="slip" class="act"><span>すべる</span></button>
+  <button id="big" class="act"><i id="sp"></i><i id="sp2"></i><span id="bl">大筆</span></button>
+  <button id="fire" class="act"><div id="tank"></div><span>ぬる</span></button>
+  <div id="ink" aria-hidden="true"><i></i></div><div id="foe" class="boku" aria-hidden="true">朱</div><div id="waza" class="boku"></div><div id="tip"></div><div id="msg" class="boku"></div>
+</div>
+
+<div id="title" class="full">
+  <h1 class="boku" aria-label="すみぬり合戦"><span>す</span><span>み</span><span>ぬ</span><span>り</span><em>合</em><em>戦</em></h1>
+  <div id="sheet">
+    <button class="go boku" id="go">いざ、ぬり合い</button>
+  </div>
+</div>
+
+<div id="over" class="full" hidden><div id="card">
+  <div id="win" class="boku"></div>
+  <div id="pct" class="boku"><span id="ri">墨 0%</span><span id="rr">朱 0%</span></div>
+  <div id="rb"><i id="rbi"></i></div>
+  <p id="kos"></p><button class="go boku" id="again">もう一回</button>
+</div></div>
+<div id="menu" class="full" hidden><div id="mMain">
+  <h2 class="boku">ひとやすみ</h2>
+  <button class="go boku" id="resume">つづける</button>
+  <button class="sub" id="sFluid"></button><button class="sub" id="sLook"></button><button class="sub" id="sSnd"></button>
+  <button class="sub" id="toMan">操作説明</button>
+  <button class="sub" id="quit">やめてタイトルへ</button>
+    <p id="ver"></p>
+</div><div id="man" hidden>
+  <h2 class="boku">操作説明</h2>
+  <p>60秒で、広く ぬった方の勝ち。</p>
+  <dl><dt>歩く</dt><dd>左ゆびで うごかす</dd><dt>向きをかえる</dt><dd>右ゆびで なぞる</dd><dt>ぬる</dt><dd>走ると 一本の線<br>止まると ひとふり</dd><dt>すべる</dt><dd>すすむほうへ すべって 墨をためる<br>自分の墨の上は もっとはやい</dd><dt>とめ</dt><dd>長くぬって そのまま ピタッと止まる<br>墨が まるく広がり 相手を おしかえす</dd><dt>はらい</dt><dd>長くぬって 動きながら はなす<br>線の先が のびて 当たれば 一本</dd><dt>円相</dt><dd>ぬって すべって 丸い しるしへ もどる<br>輪の中が ぜんぶ 自分の色</dd><dt>壁をのぼる</dt><dd>壁をぬって、すべりながら むかう</dd><dt>一本！</dt><dd>筆を 相手に当てると<br>くるくる回って うごけない</dd><dt>大筆</dt><dd>ぬって 金色がたまったら つかえる</dd><dt>大はね</dt><dd>大筆をつかわずに 黒がたまるまで ぬる<br>筆をふりまわして 遠くへ 墨をとばす</dd></dl>
+  <button class="go boku" id="manBack">もどる</button>
+</div></div>
+<div id="none" class="full" hidden>この端末では 3D（WebGL2）が動かないようです。</div>
+</main>
+
+<script src="./app.js"></script>
+</body>
+</html>
