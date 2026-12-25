@@ -98,4 +98,64 @@ module.exports = async function (page, t) {
   t.ok(back.before > 0, '入れかえる前の世界も残る');
   const all = await page.evaluate(() => Object.keys(localStorage).reduce((n, k) => n + k.length + (localStorage.getItem(k) || '').length, 0));
   t.ok(all < 2.5 * 1024 * 1024, `控えを持ったあとの保存の量 (${Math.round(all / 1024)}KB。全アプリで 1 つの置き場なので、大きくなりすぎないかを見る)`);
+
+  // 前の版 (2026-12-24 に公開した a15593d) で遊んだ世界が、そのまま今の版に引き継がれる。
+  // 同じ置き場で、まず前の版のファイルを配って世界を作り、次に今の版を開く。
+  const git = require('node:child_process').execFileSync;
+  const root2 = require('node:path').join(__dirname, '..');
+  const oldFile = (n) => git('git', ['show', 'a15593d:hakoniwa/' + n], { cwd: root2, maxBuffer: 8e6, stdio: ['ignore', 'pipe', 'ignore'] });
+  let old = null;
+  try { old = { 'index.html': oldFile('index.html'), 'app.js': oldFile('app.js'), 'styles.css': oldFile('styles.css') }; } catch (e) {}
+  if (!old) { t.skip('前の版が git に無い (浅い clone) ので、引き継ぎは見ない'); return; }
+
+  const url = page.url();
+  const ctx = await page.context().browser().newContext({ viewport: page.viewportSize(), hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const errors = [];
+  const p2 = await ctx.newPage();
+  p2.on('pageerror', (e) => errors.push(e.message));
+  const TYPES = { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'styles.css': 'text/css; charset=utf-8' };
+  const serveOld = (route) => {
+    const name = new URL(route.request().url()).pathname.split('/hakoniwa/')[1] || 'index.html';
+    return old[name] ? route.fulfill({ body: old[name], contentType: TYPES[name] }) : route.continue();
+  };
+  await p2.route('**/hakoniwa/**', serveOld);
+  await p2.goto(url, { waitUntil: 'load' });
+  await p2.locator('#start').tap();
+  await p2.waitForTimeout(3500);
+  await p2.evaluate(() => dispatchEvent(new Event('pagehide')));
+
+  // 目じるし: 空の高い所にブロックを 5 こ置く (世界は「個数, 種類」の組を base64 にした形。1 マス = x + z*256 + y*256*256)
+  const unpack = (s) => {
+    const b = Buffer.from(s, 'base64'), a = [];
+    for (let i = 0; i < b.length; i += 2) for (let n = 0; n < b[i]; n++) a.push(b[i + 1]);
+    return Uint8Array.from(a);
+  };
+  const pack = (a) => {
+    const o = [];
+    for (let i = 0; i < a.length;) { let n = 1; while (n < 255 && i + n < a.length && a[i + n] === a[i]) n++; o.push(n, a[i]); i += n; }
+    return Buffer.from(o).toString('base64');
+  };
+  const before = unpack(await p2.evaluate((K) => localStorage.getItem(K + 'world'), K));
+  const mark = [0, 1, 2, 3, 4].map((i) => (100 + i) + 100 * 256 + 38 * 256 * 256);
+  for (const i of mark) before[i] = 10;
+  const marked = pack(before);
+  // 前の版が閉じるときに上書きしないよう、ほかのページに移ってから書きかえる
+  await p2.unroute('**/hakoniwa/**', serveOld);
+  await p2.goto(new URL('/', url).href, { waitUntil: 'load' });
+  await p2.evaluate(([K, w]) => localStorage.setItem(K + 'world', w), [K, marked]);
+
+  await p2.goto(url, { waitUntil: 'load' });
+  await p2.waitForTimeout(1500);
+  t.ok((await p2.locator('#start').textContent()) === 'つづきから', '前の版で遊んだあと、今の版は「つづきから」になる');
+  await p2.locator('#start').tap();
+  await p2.waitForTimeout(3500);
+  await p2.evaluate(() => dispatchEvent(new Event('pagehide')));
+  const got = await p2.evaluate((K) => ({ w: localStorage.getItem(K + 'world'), lost: localStorage.getItem(K + 'world-backup'), secret: localStorage.getItem(K + 'secret') }), K);
+  const after = unpack(got.w);
+  const same = after.reduce((n, v, i) => n + (v === before[i] ? 1 : 0), 0) / before.length;
+  t.ok(got.secret !== null && got.lost === null, '前の世界を今の版が読めている (作り直しになっていない)');
+  t.ok(mark.every((i) => after[i] === 10), '前の版で置いたブロックが残っている');
+  t.ok(same > 0.99, `世界のほとんどがそのまま (${(same * 100).toFixed(3)}%。ちがいは新しい地下の部屋など)`);
+  t.ok(errors.length === 0, `引き継ぎの途中でエラーが出ない (${errors[0] || 'なし'})`);
+  await ctx.close();
 };
