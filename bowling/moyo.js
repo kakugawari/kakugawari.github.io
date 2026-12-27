@@ -30,14 +30,14 @@
       around(4, .95, (lon, lat, i, j) => stamp(g, w, h, lon + .25, lat, .27, q => { q.rotate(i * 1.3 + j * .8); flower(q, (i + j) % 3 ? '#ffd3df' : '#fffafa', '#e0507a'); }));
       for (let i = 0; i < 26; i++) stamp(g, w, h, rnd(0, 6.28), rnd(-1.1, 1.1), .06, q => { q.rotate(rnd(0, 6)); q.fillStyle = '#ffe6ec'; q.beginPath(); q.ellipse(0, 0, .55, 1, 0, 0, 7); q.fill(); }); } },
     { id: 'nami', n: 'なみ', at: 2200, f: (g, w, h, a) => {
-      const n = 12, r = w / n / 2; for (let j = 0; j * r * .5 < h + r; j++) for (let i = -1; i <= n; i++) { const x = (i * 2 + (j % 2)) * r + r, y = j * r * .5; [CR, a, CR, a, CR].forEach((c, k) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * (1 - k * .2), PI, 0); g.lineTo(x + r * (1 - k * .2), y); g.fill(); }); } } },
+      const n = 8, r = w / n / 2; for (let j = 0; j * r * .5 < h + r; j++) for (let i = -1; i <= n; i++) { const x = (i * 2 + (j % 2)) * r + r, y = j * r * .5; [[1, CR], [.87, a], [.62, CR], [.49, a], [.24, CR]].forEach(([k, c]) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * k, PI, 0); g.fill(); }); } } },
     { id: 'ginga', n: 'ぎんが', at: 3000, f: (g, w, h, a, b) => {
       g.fillStyle = DK; g.globalAlpha = .72; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
       for (let i = 0; i < 90; i++) { const lon = i / 90 * 2 * PI, lat = Math.sin(lon * 2 + .6) * .5; stamp(g, w, h, lon, lat + rnd(-.16, .16), rnd(.2, .42), q => { const r = q.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, i % 3 ? a + '88' : b + '77'); r.addColorStop(1, a + '00'); q.fillStyle = r; q.fillRect(-1, -1, 2, 2); }); }
       for (let i = 0; i < 170; i++) stamp(g, w, h, rnd(0, 6.28), rnd(-1.35, 1.35), rnd(.008, .022), q => { q.fillStyle = i % 4 ? '#ffffff' : '#ffe9a0'; q.beginPath(); q.arc(0, 0, 1, 0, 7); q.fill(); });
       for (let i = 0; i < 14; i++) stamp(g, w, h, rnd(0, 6.28), rnd(-1, 1), rnd(.07, .12), q => { q.fillStyle = '#fffbe0'; star(q, 4, .16); }); } },
     { id: 'kin', n: 'きんぱく', at: 5000, f: (g, w, h) => {
-      const gold = ['#ffe28a', '#f3bd3c', '#d99518', '#fff0b8'];
+      const gold = ['#eeb02a', '#d9940f', '#c07c08', '#ffd86a'];
       for (let i = 0; i < 230; i++) stamp(g, w, h, rnd(0, 6.28), rnd(-1.4, 1.4), rnd(.03, .15), q => { q.fillStyle = gold[i % 4]; q.beginPath(); const n = 5 + (i % 3); for (let k = 0; k < n; k++) { const t = k / n * 2 * PI + rnd(-.3, .3), r = rnd(.5, 1); q.lineTo(Math.cos(t) * r, Math.sin(t) * r); } q.closePath(); q.fill(); }); } }
   ];
   const isOpen = (i, pt) => !!LIST[i] && pt >= LIST[i].at;

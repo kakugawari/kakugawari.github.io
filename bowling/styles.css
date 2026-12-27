@@ -124,7 +124,7 @@ h1 i{display:inline-block;font-style:normal}
 #duo .hh{display:flex;justify-content:space-between;align-items:center;margin-top:0;min-height:44px}#duo .hh h3{margin:0}
 #duo .panel>div>div.hh{margin-top:0}#duo .panel>div>div.hh+div{margin-top:4px}
 .mo{display:flex;align-items:center;gap:7px;background:#ecd9b4;padding:4px 14px 4px 6px;font-size:15px;border-radius:99px}.mo img{width:34px;height:34px;display:block}
-#moyo .panel{max-width:420px;max-height:min(90vh,calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overflow-y:auto}
+#moyo{z-index:5}#moyo .panel{max-width:420px;max-height:min(90vh,calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overflow-y:auto}
 #moyoL{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #moyoL button{display:grid;justify-items:center;gap:1px;background:#ecd9b4;padding:8px 2px 6px;border-radius:14px;font-size:15px;line-height:1.3}
 #moyoL img{width:66px;height:66px;display:block}#moyoL b{font-weight:800}#moyoL span{display:flex;align-items:center;gap:3px;font-size:13px;min-height:18px}
@@ -135,5 +135,5 @@ h1 i{display:inline-block;font-style:normal}
 .mt{display:block;height:10px;border-radius:99px;background:#d8c49c;overflow:hidden}.mt i{display:block;height:100%;border-radius:99px;background:var(--te)}
 #moyoP small,#gain small{font-size:13px}
 #gain{display:flex;align-items:center;gap:12px;width:100%;background:#ecd9b4;border-radius:14px;padding:8px 14px;font-size:14px;line-height:1.3}#gain>span{flex:1}#gain img{width:58px;height:58px;flex:none}
-#gain.new{background:var(--mu)}#gain.new .mt{background:#c98f1a}#gain>span>b{font-size:16px}
+#gain.new{background:var(--mu)}#gain.new .mt{background:#c98f1a}#gain>span>b{font-size:16px}#gain>span>b i{font-style:normal;display:inline-block}
 #gain em{font-style:normal;font-size:26px;line-height:1;opacity:.6}
