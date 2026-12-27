@@ -5,9 +5,11 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- 保存 ----
 // 記録は共通の殻で kakugawari:bowling に
-const S = { thrown: 0, ball: 0, lv: 1, bump: false, guide: true, snd: true, best: 0, ball2: 1, ball3: 2, wear: '', got: {}, sum: {} };
+const S = { thrown: 0, ball: 0, lv: 1, bump: false, guide: true, snd: true, best: 0, ball2: 1, ball3: 2, wear: '', got: {}, sum: {}, pt: 0, pat: 0, pat2: 0, pat3: 0 };
 const store = Shell.createStore({ app: APP.id, defaults: { app: {} } });
-{ const o = store.data.app; for (const k in S) if (typeof o[k] === typeof S[k] && o[k] !== null) S[k] = o[k]; }
+{ const o = store.data.app; for (const k in S) if (typeof o[k] === typeof S[k] && o[k] !== null) S[k] = o[k];
+  if (o.pt === undefined && o.sum) S.pt = +o.sum.k || 0; }   // 模様が無かった版の記録: 倒した本数ぶんを、はじめの点数にする
+S.pt = Math.max(0, Math.floor(S.pt) || 0); for (const k of ['pat', 'pat2', 'pat3']) if (!Moyo.isOpen(S[k], S.pt)) S[k] = 0;
 S.ball = clamp(S.ball | 0, 0, 5); S.ball2 = clamp(S.ball2 | 0, 0, 5); if (S.ball2 === S.ball) S.ball2 = (S.ball + 1) % 6; S.ball3 = clamp(S.ball3 | 0, 0, 5); while (S.ball3 === S.ball || S.ball3 === S.ball2) S.ball3 = (S.ball3 + 1) % 6; S.lv = clamp(S.lv | 0, 0, 2);
 const save = () => { Object.assign(store.data.app, S); store.save(); };
 
@@ -143,7 +145,13 @@ const ballT = BC.map(([a, b]) => tex(512, 256, (g, w, h) => {
   for (let i = 0; i < 46; i++) { let x = rnd(0, w), y = rnd(0, h), d = rnd(0, 7); g.globalAlpha = rnd(.12, .5); g.lineWidth = rnd(2, 13); for (const o of [-w, 0, w]) { let X = x + o, Y = y, D = d; g.beginPath(); g.moveTo(X, Y); for (let k = 0; k < 9; k++) { D += Math.sin(k * 1.7 + i) * .6; X += Math.cos(D) * 16; Y += Math.sin(D) * 9; g.lineTo(X, Y); } g.stroke(); } }
   g.globalAlpha = 1; g.fillStyle = '#120806'; for (const [x, y] of [[122, 100], [139, 100], [130, 128]]) { g.beginPath(); g.ellipse(x, y, 5.5, 5.5, 0, 0, 7); g.fill(); }
 }));
-const ballM = new T.MeshStandardMaterial({ map: ballT[S.ball], roughness: .12, envMapIntensity: 1.2 });
+// 色 c・模様 p のボールの絵。使うときに描き、新しい 8 枚だけ持っておく (iPhone のメモリをためこまない)
+const patT = new Map(), ballTex = (c, p) => {
+  if (!p) return ballT[c]; const k = c + '-' + p; let t = patT.get(k); if (t) patT.delete(k); else t = tex(1024, 512, (g, w, h) => Moyo.draw(g, w, h, p, ...BC[c])); patT.set(k, t);
+  if (patT.size > 8) { const [q, o] = patT.entries().next().value; patT.delete(q); o.dispose(); } return t;
+};
+const patPic = {}, pic = (c, p) => patPic[c + '-' + p] || (patPic[c + '-' + p] = Moyo.ball(p ? Moyo.sheet(p, ...BC[c]) : ballT[c].image, 132).toDataURL());
+const ballM = new T.MeshStandardMaterial({ map: ballTex(S.ball, S.pat), roughness: .12, envMapIntensity: 1.2 });
 const ballG = new T.SphereGeometry(R, 48, 32), ballO = [add(ballG, ballM, 0, R, 0), add(ballG, ballM, 0, R, 0, mirror)]; ballO[0].castShadow = true;
 const blob = flat(R * 3.2, R * 3.2, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#200a04cc'); r.addColorStop(.5, '#200a0466'); r.addColorStop(1, '#200a0400'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }) }), 0, .004, 0); blob.renderOrder = 3;
 // 通り道・バンパー・そうじの棒
@@ -197,13 +205,13 @@ const call = (t, s = '') => { const c = $('call'); c.classList.remove('show'); c
 const hint = t => $('hint').textContent = t;
 const start = m => {
   gen++; audio(); G.mode = m; G.c = G.fr = 0; const F = () => Array.from({ length: 10 }, () => []);
-  const A = { f: F(), b: S.ball, g: 0, nine: 0 };
-  G.pl = m === '1' ? [{ n: 'あなた', ...A }] : m === '2' || m === '3' ? [S.ball, S.ball2, S.ball3].slice(0, +m).map((b, i) => ({ n: `プレイヤー${i + 1}`, f: F(), b, g: 0, nine: 0 })) : [{ n: 'あなた', ...A }, { n: `コンピュータ（${LV[S.lv]}）`, f: F(), b: (S.ball + 1) % 6, cpu: S.lv + 1 }];
+  const A = { f: F(), b: S.ball, q: S.pat, g: 0, nine: 0 };
+  G.pl = m === '1' ? [{ n: 'あなた', ...A }] : m === '2' || m === '3' ? [S.ball, S.ball2, S.ball3].slice(0, +m).map((b, i) => ({ n: `プレイヤー${i + 1}`, f: F(), b, q: S[PK[i]], g: 0, nine: 0 })) : [{ n: 'あなた', ...A }, { n: `コンピュータ（${LV[S.lv]}）`, f: F(), b: (S.ball + 1) % 6, cpu: S.lv + 1 }];
   G.bump = S.bump; G.news = []; stopShow();
   $('title').hidden = $('end').hidden = $('menu').hidden = $('duo').hidden = true; $('hud').hidden = false; P.rack(); setCurve(0); aim();
 };
 const aim = () => {
-  G.st = 'aim'; ballM.map = ballT[me().b ?? 0]; G.x = clamp(G.x, -.4, .4); if (me().cpu) G.x = 0; P.hold(G.x); G.pull = 0; bar.position.y = 1.2; hud();
+  G.st = 'aim'; ballM.map = ballTex(me().b ?? 0, me().q || 0); G.x = clamp(G.x, -.4, .4); if (me().cpu) G.x = 0; P.hold(G.x); G.pull = 0; bar.position.y = 1.2; hud();
   $('foot').classList.toggle('off', !!me().cpu); hint(S.thrown < 6 ? 'よこに動かして、上にシュッ！' : '上にシュッ！'); $('hand').hidden = !!me().cpu || S.thrown >= 3; $('cnt').hidden = true; hist.length = 0;
   if (me().cpu) { hint(''); later(cpu, 900); } else if (G.mode !== '1' && !frame().length) call(me().n.replace('あなた', 'あなたの番'), multi() ? 'の番' : '');
 };
@@ -250,11 +258,14 @@ const finish = () => {
   let t = 'おつかれさま！'; const top = Math.max(...s), win = G.pl.filter((p, i) => s[i] === top); if (s.length > 1) t = win.length > 1 ? 'ひきわけ！' : `${win[0].n.replace(/（.*/, '')}の勝ち！`;
   const nb = !multi() && !S.bump && hu > S.best; if (nb) { S.best = hu; save(); }
   award(G.pl[0], { end: s[0], win: G.pl[1] && G.pl[1].cpu && s[0] > s[1] ? S.lv + 1 : 0, duo: G.mode === '2', trio: G.mode === '3', tie: win.length > 1 }); if (multi()) G.pl.slice(1).forEach((p, i) => award(p, { end: s[i + 1] }));
+  { // 点数をためる (人が投げたぶんだけ。へることはない)
+    const was = S.pt, add = G.pl.reduce((a, p, i) => a + (p.cpu ? 0 : s[i]), 0), now = S.pt = was + add, got = Moyo.gained(was, now), m = got[got.length - 1]; save();
+    $('gain').innerHTML = `${m ? `<img src="${pic(G.pl[0].b, Moyo.LIST.indexOf(m))}" alt="">` : ''}<span>${m ? `<b>新しい模様${got.map(q => `<i>「${q.n}」</i>`).join('')}</b>` : ''}<span class="gl">ためた点数 <b class="num">${now.toLocaleString()}</b>（+${add}）</span>${meter(now)}</span><em>›</em>`; $('gain').classList.toggle('new', !!m); }
   $('news').innerHTML = G.news.map(t => `<span class="r${t.r}">${STAR}${t.n}</span>`).join(''); $('news').hidden = !G.news.length;
   $('endT').textContent = t; $('tot').textContent = s.join(' − '); $('tot').hidden = s.length > 2; $('rank').hidden = s.length < 3; $('rank').innerHTML = G.pl.map((p, i) => ({ p, v: s[i], r: 1 + s.filter(q => q > s[i]).length })).sort((a, b) => a.r - b.r).map(o => `<div class="${o.r === 1 ? 'top' : ''}"><small>${o.r}位</small><i class="dot" style="background:${BC[o.p.b][0]}"></i>${o.p.n}<b class="num">${o.v}</b></div>`).join(''); const k = G.pl[0].f.flat().filter(v => v === 10).length;
   $('endS').textContent = multi() ? '' : nb ? '自己ベスト！' : S.best ? `自己ベスト ${S.best}点` : ''; $('end').hidden = false; confetti(120); jingle([523, 659, 784, 659, 784, 1047]);
 };
-const title = () => { gen++; stopShow(); $('duo').hidden = $('book').hidden = true; G.st = 'title'; $('title').hidden = false; $('hud').hidden = $('end').hidden = $('menu').hidden = true; $('foot').classList.add('off'); $('call').classList.remove('show'); P.rack(); P.hold(.28, -L + 1.2); demo = 3; hist.length = 0; $('how').hidden = $('hand').hidden = $('cnt').hidden = true; bar.position.y = 1.2; ui(); };
+const title = () => { gen++; stopShow(); $('duo').hidden = $('moyo').hidden = $('book').hidden = true; G.st = 'title'; $('title').hidden = false; $('hud').hidden = $('end').hidden = $('menu').hidden = true; $('foot').classList.add('off'); $('call').classList.remove('show'); P.rack(); P.hold(.28, -L + 1.2); demo = 3; hist.length = 0; $('how').hidden = $('hand').hidden = $('cnt').hidden = true; bar.position.y = 1.2; ui(); };
 
 // ---- 称号 ----
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.500l6.6-.9z" fill="currentColor"/></svg>';
@@ -361,12 +372,21 @@ const CN = ['左に大きくまがる', '左にすこしまがる', 'まっす�
 $('curve').innerHTML = CN.map((n, i) => { const c = (i - 2) * 6; return `<button data-c="${i - 2}" aria-label="${n}"><svg viewBox="-15 -15 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M${-c / 2} 12Q${-c / 2 - c * .2} 0 ${c / 2} -11"/><path d="M-5 -5L0 -11L5 -5" transform="translate(${c / 2} 0) rotate(${c * 3.3} 0 -11)"/></svg></button>`; }).join('');
 const setCurve = c => { G.curve = c; $('curve').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === c)); $('cvn').innerHTML = `まがり方：<b>${CN[c + 2]}</b>`; };
 $('curve').onclick = e => { const b = e.target.closest('button'); if (b) setCurve(+b.dataset.c); };
-const BK = ['ball', 'ball2', 'ball3'];
+const BK = ['ball', 'ball2', 'ball3'], PK = ['pat', 'pat2', 'pat3'];
 const pick = (el, key) => {
   el.innerHTML = BC.map(([a], i) => `<button data-b="${i}" aria-label="${['赤', '青緑', '紫', '緑', '黄', '黒'][i]}" style="background-color:${a}"></button>`).join('');
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.b; const o = BK.find(k => k !== key && S[k] === v); if (o) S[o] = S[key]; S[key] = v; save(); ui(); audio(); tone(500 + v * 70, .12, .12, 'triangle'); };   // 相手と同じ色を選んだら入れかえる
 };
 pick($('b1'), 'ball'); pick($('b2'), 'ball2'); pick($('b3'), 'ball3');
+// ---- ボールの模様 ----
+const meter = pt => { const n = Moyo.next(pt), a = Moyo.LIST.filter(m => m.at <= pt).pop().at; return `<span class="mt"><i style="width:${n ? Math.max(3, (pt - a) / (n.at - a) * 100) : 100}%"></i></span><small>${n ? `あと${(n.at - pt).toLocaleString()}点で「${n.n}」` : 'ぜんぶの模様がそろった！'}</small>`; };
+let moyoK = 0; const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="4.500" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
+const moyo = k => {
+  moyoK = k; $('moyoW').textContent = k || (!$('duo').hidden ? duoN === '2' || duoN === '3' : G.st === 'end' && multi()) ? `プレイヤー${k + 1}のボール` : 'あなたのボール'; $('moyoP').innerHTML = `<span class="gl">ためた点数 <b class="num">${S.pt.toLocaleString()}</b></span>${meter(S.pt)}`;
+  $('moyoL').innerHTML = Moyo.LIST.map((m, i) => { const o = Moyo.isOpen(i, S.pt); return `<button data-p="${i}" ${o ? `aria-pressed="${S[PK[k]] === i}"` : 'disabled'}><img src="${pic(S[BK[k]], i)}" alt=""><b>${m.n}</b><span>${o ? (S[PK[k]] === i ? 'つかってる' : '') : `${LOCK}${m.at.toLocaleString()}点`}</span></button>`; }).join(''); $('moyo').hidden = false;
+};
+$('moyoL').onclick = e => { const b = e.target.closest('[data-p]'); if (!b || b.disabled) return; S[PK[moyoK]] = +b.dataset.p; save(); ui(); moyo(moyoK); audio(); tone(600 + b.dataset.p * 60, .12, .14, 'triangle'); };
+$('moyoX').onclick = () => $('moyo').hidden = true; $('moyoB').onclick = $('gain').onclick = () => { audio(); moyo(0); }; document.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => moyo(+b.dataset.mo));
 let duoN = '2'; const duo = m => { duoN = m; $('p2').hidden = m !== '2' && m !== '3'; $('p3').hidden = m !== '3'; $('pc').hidden = m !== 'c'; $('n1').textContent = m === '1' || m === 'c' ? 'ボールの色' : 'プレイヤー1のボール'; $('duo').hidden = false; };
 $('howP').innerHTML = P.spots.map((q, i) => { const w = i < 1 ? 0 : i < 3 ? 1 : i < 6 ? 2 : 3; return `<circle cx="${q[0] / P.SP * 15}" cy="${36 - w * 12}" r="4.5" fill="${i ? '#fff' : '#e4572e'}" stroke="#3a1d12" stroke-width="1.5"/>`; }).join('') + '<path d="M8 52L5 43M3 46L5 42L9 44" stroke="#12777a" stroke-width="3" fill="none" stroke-linecap="round"/>';
 $('howS').innerHTML = STR; $('howR').innerHTML = SPA; for (const k of ['howS', 'howR']) { const v = $(k).firstChild; v.setAttribute('width', 12); v.setAttribute('height', 12); v.style.width = v.style.height = '12px'; }
@@ -377,7 +397,7 @@ $('list').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { S.we
 $('lv').innerHTML = LV.map((n, i) => `<button data-l="${i}">${n}</button>`).join('');
 $('lv').onclick = e => { const b = e.target.closest('button'); if (b) { S.lv = +b.dataset.l; save(); ui(); } };
 const ui = () => {
-  for (const [k, v] of [['b1', S.ball], ['b2', S.ball2], ['b3', S.ball3]]) $(k).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === v)); $('bookC').textContent = `${TT.filter(t => S.got[t.id]).length} / ${TT.length}`; $('lv').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === S.lv));
+  for (const [k, v] of [['b1', S.ball], ['b2', S.ball2], ['b3', S.ball3]]) $(k).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === v)); document.querySelectorAll('[data-mo] img').forEach((g, i) => g.src = pic(S[BK[i]], S[PK[i]])); $('moyoC').textContent = `${Moyo.LIST.filter((m, i) => Moyo.isOpen(i, S.pt)).length} / ${Moyo.LIST.length}`; $('bookC').textContent = `${TT.filter(t => S.got[t.id]).length} / ${TT.length}`; $('lv').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === S.lv));
   document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.t])); P.setBump(S.bump); bumpO.forEach(b => b.visible = S.bump); $('best').textContent = S.best ? `自己ベスト ${S.best}点` : ''; $('best').hidden = !S.best;
   if (!S.snd && roll) roll.gain.value = 0;
 };
@@ -404,7 +424,7 @@ const tick = dt => {
   time += dt; const b = P.ball, bz = b.position.z;
   if (G.st === 'title') {
     cp.set(Math.sin(time * .25) * .5, 1.25, -L + 4.7); cl.set(0, -.12, -L - .3);
-    if (!calm && $('duo').hidden && $('book').hidden && $('how').hidden) { demo += dt; if (demo > 6) { demo = 0; P.rack(); hist.length = 0; ballM.map = ballT[Math.random() * 6 | 0]; P.hold(rnd(.03, .09) * (Math.random() < .5 ? -1 : 1), -L + 4.4); b.velocity.set(0, 0, -7.2); b.angularVelocity.set(-7.2 / R, 0, 0); } acc += dt; let n = 0; while (acc > P.H && n++ < 30) { P.step(); acc -= P.H; } }
+    if (!calm && $('duo').hidden && $('moyo').hidden && $('book').hidden && $('how').hidden) { demo += dt; if (demo > 6) { demo = 0; P.rack(); hist.length = 0; ballM.map = ballTex(Math.random() * 6 | 0, S.pat); P.hold(rnd(.03, .09) * (Math.random() < .5 ? -1 : 1), -L + 4.4); b.velocity.set(0, 0, -7.2); b.angularVelocity.set(-7.2 / R, 0, 0); } acc += dt; let n = 0; while (acc > P.H && n++ < 30) { P.step(); acc -= P.H; } }
   }
   if (G.st === 'aim') { P.hold(G.x, .02 + (G.pull || 0)); }
   if (G.st === 'judge') { acc += dt; let n = 0; while (acc > P.H && n++ < 30) { P.step(); acc -= P.H; } }   // 結果を出したあともピンは動きつづける
@@ -453,5 +473,5 @@ document.addEventListener('visibilitychange', () => { if (!ac) return; document.
 // ---- はじまり ----
 title(); if (window.__noloop) { tick(0); gl.render(scene, cam); } else requestAnimationFrame(loop);
 $('ver').textContent = `版 ${PWA.build}`;
-if (window.__test) window.__g = { G, P, tick, draw: () => gl.render(scene, cam), shoot, show, S, TT, award, book, totals, marks, done, later };
+if (window.__test) window.__g = { ballM, ballTex, G, P, tick, draw: () => gl.render(scene, cam), shoot, show, S, TT, award, book, totals, marks, done, later };
 }
