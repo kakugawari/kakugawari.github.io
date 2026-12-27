@@ -2,7 +2,7 @@ const { chromium, devices } = require('playwright'); const { spawn } = require('
 fs.mkdirSync('out', { recursive: true });
 // 確認用の写しにだけ、中身をのぞく口を足す
 const src = fs.readFileSync('bowling/app.js', 'utf8');
-fs.writeFileSync('bowling/app.js', src.replace('window.__g = { G,', 'window.__g = { scene, cam, T, tex, laneT, ballT, ballM, pinG, pinM, pinO, ballO, ballG, gl, maskM, maskT, fx, G,'));
+fs.writeFileSync('bowling/app.js', src.replace('window.__g = { ballM, ballTex, G,', 'window.__g = { scene, cam, T, tex, laneT, ballT, pinG, pinM, pinO, ballO, ballG, gl, maskM, maskT, fx, ballM, ballTex, G,'));
 const srv = spawn('node', ['tools/serve.js', '8123'], { stdio: 'inherit' });
 const U = 'http://localhost:8123/bowling/';
 (async () => {
@@ -57,6 +57,7 @@ const U = 'http://localhost:8123/bowling/';
     await s.evaluate(() => { __g.tick(.01); __g.draw(); }); await s.screenshot({ path: 'out/safari-title.png' });
     await s.tap('[data-m="3"]'); await s.screenshot({ path: 'out/safari-duo.png' }); await s.tap('#duoX'); await s.tap('#howB'); await s.screenshot({ path: 'out/safari-how.png' });
     }
+    if (PART === 'moyo') await require('./moyo.js')(b, U, open, dev);
     if (PART === 'diag') await require('./diag.js')(b, U, open, dev);
     if (PART === 'icon') await require('./icon.js')(b, U, open);
   } catch (e) { console.log('FAIL', e.stack); process.exitCode = 1; }

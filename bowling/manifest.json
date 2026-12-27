@@ -1,7 +1,7 @@
 {
   "name": "ボウリング",
   "short_name": "ボウリング",
-  "description": "kakugawari のアプリの共通の殻",
+  "description": "昭和のボウリング場で遊ぶ 3D のボウリング。ひとり・2人・3人・コンピュータと",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
