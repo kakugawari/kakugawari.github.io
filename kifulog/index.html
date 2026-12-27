@@ -18,9 +18,11 @@
 </head>
 <body>
 
+<!-- ロゴはここ 1 つ。どの画面もこれを使う (アイコンのロゴと同じ数字) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="4 0 268 48"><g fill="none" stroke="#edf1ee"><path stroke-width="10" d="M9 4v40M36 4 12 25M19 19l19 25M54 4v40M73 44V4M68 9h27M73 25h19M109 4v22a13 13 0 0 0 26 0V4"/><path stroke-width="6" d="M157 4v37h21M264 11a18 18 0 1 0 4 14h-14"/><circle cx="203" cy="24" r="18" stroke="#ff5a43" stroke-width="6"/></g><circle cx="203" cy="24" r="9" fill="#ff5a43"/></symbol></svg>
 <header id="top">
-  <div id="bar"><h1><svg class="logo" viewBox="0 0 276 48" role="img" aria-label="KIFULOG"><g fill="none" stroke="currentColor"><path stroke-width="10" d="M9 4v40M36 4 12 25M19 19l19 25M54 4v40M73 44V4M68 9h27M73 25h19M109 4v22a13 13 0 0 0 26 0V4"/><path stroke-width="4" d="M157 4v38h21M264 11a18 18 0 1 0 4 14h-14"/><circle class="ring" cx="203" cy="24" r="18" stroke-width="4"/></g><circle class="lamp" cx="203" cy="24" r="9"/></svg></h1><button id="bBook">棋譜帳</button></div>
-  <div id="stage"><canvas id="view"></canvas><canvas id="over"></canvas><div id="mark"><svg class="logo" viewBox="0 0 276 48" aria-hidden="true"><g fill="none" stroke="currentColor"><path stroke-width="10" d="M9 4v40M36 4 12 25M19 19l19 25M54 4v40M73 44V4M68 9h27M73 25h19M109 4v22a13 13 0 0 0 26 0V4"/><path stroke-width="4" d="M157 4v38h21M264 11a18 18 0 1 0 4 14h-14"/><circle class="ring" cx="203" cy="24" r="18" stroke-width="4"/></g><circle class="lamp" cx="203" cy="24" r="9"/></svg></div>
+  <div id="bar"><h1><svg class="logo" viewBox="4 0 268 48" role="img" aria-label="KIFULOG"><use href="#logo"/></svg></h1><button id="bBook">棋譜帳</button></div>
+  <div id="stage"><canvas id="view"></canvas><canvas id="over"></canvas><div id="mark"><svg class="logo" viewBox="4 0 268 48" aria-hidden="true"><use href="#logo"/></svg></div>
     <div id="start"><svg viewBox="0 0 230 120" aria-hidden="true"><path d="M115 16 30 112h170z" fill="#e8bd72" opacity=".16"/><rect x="97" y="0" width="36" height="14" rx="4" fill="#edf1ee"/><circle cx="115" cy="15" r="6" fill="#17211d" stroke="#edf1ee" stroke-width="3"/><path d="M62 84h106l22 28H40z" fill="#e8bd72"/><path d="M76 84 60 112M89 84l-9 28M102 84l-4 28M115 84v28M128 84l4 28M141 84l9 28M154 84l16 28M56 91h118M51 98h128M46 105h138" stroke="#17211d" stroke-width="1.3"/></svg><p>盤の真上から写すだけで、棋譜になります</p></div>
   </div>
   <div id="stat" role="status"><i id="dot"></i><span id="msg">写しかたを選んでください</span></div><div id="prog"></div>

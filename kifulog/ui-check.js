@@ -14,6 +14,14 @@ module.exports = async function (page, t) {
   }));
   t.ok(edge.band === edge.top && edge.theme === '#17211d', `上の帯の色が、画面のいちばん上と同じ (${edge.band} / ${edge.theme})`);
 
+  // ロゴはどの画面でも同じ物 (O が赤い二重丸)。記録中かどうかは、下の帯の色と言葉で分かる
+  const logo = await page.evaluate(() => {
+    const bar = (c) => { const m = document.getElementById('stat'), o = m.className; document.body.classList.add('rec'); m.className = c; const v = getComputedStyle(m).backgroundColor; m.className = o; document.body.classList.remove('rec'); return v; };
+    return { use: [...document.querySelectorAll('.logo')].map((l) => l.innerHTML), red: document.querySelectorAll('#logo circle').length, wait: bar('wait'), rec: bar('rec') };
+  });
+  t.ok(logo.use.length === 2 && logo.use.every((h) => /href="#logo"/.test(h)) && logo.red === 2, 'どの画面のロゴも同じ (O が赤い二重丸)');
+  t.ok(logo.wait !== logo.rec, `待っているときと記録中で、帯の色がちがう (${logo.wait} / ${logo.rec})`);
+
   // 見本の対局を最後まで読む
   const read = await page.evaluate(async () => {
     const A = window.__app, S = window.KifuSim, ms = S.DEMO();
