@@ -1,13 +1,14 @@
 :root{color-scheme:light;--or:#e4572e;--cr:#fff3da;--te:#12777a;--mu:#f5b52e;--br:#3a1d12}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 /* 根っこは 100vh と relative の両方 (ホーム画面から開いたとき下に帯が出ない。いちばん上の CLAUDE.md の落とし穴)。Safari のタブの中だけは、見えている高さに合わせる */
-html,body{height:100vh;position:relative;margin:0;overflow:hidden;background:var(--br);color:var(--br);font:800 16px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+html,body{height:100vh;position:relative;margin:0;overflow:hidden;background:var(--br);color:var(--cr);font:800 16px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 h1,.big,.num{font-family:"Dela Gothic One","Hiragino Kaku Gothic StdN",sans-serif;font-weight:400}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--mu);outline-offset:2px}
 @media(display-mode:browser){html,body{height:100dvh}}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #fx{pointer-events:none}
+#hud,#title,.ov,#toast{color:var(--br)}
 [hidden]{display:none!important}
 
 #hud{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));pointer-events:none;max-width:560px;margin:auto}
