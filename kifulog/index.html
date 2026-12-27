@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<title>KIFULOG</title>
+<meta name="description" content="将棋盤を真上から写した映像を見て、指し手を自動で棋譜に起こすアプリ">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17211d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="KIFULOG">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<!-- ロゴはここ 1 つ。どの画面もこれを使う (アイコンのロゴと同じ数字) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="4 0 268 48"><g fill="none" stroke="#edf1ee"><path stroke-width="10" d="M9 4v40M36 4 12 25M19 19l19 25M54 4v40M73 44V4M68 9h27M73 25h19M109 4v22a13 13 0 0 0 26 0V4"/><path stroke-width="6" d="M157 4v37h21M264 11a18 18 0 1 0 4 14h-14"/><circle cx="203" cy="24" r="18" stroke="#ff5a43" stroke-width="6"/></g><circle cx="203" cy="24" r="9" fill="#ff5a43"/></symbol></svg>
+<header id="top">
+  <div id="bar"><h1><svg class="logo" viewBox="4 0 268 48" role="img" aria-label="KIFULOG"><use href="#logo"/></svg></h1><button id="bBook">棋譜帳</button></div>
+  <div id="stage"><canvas id="view"></canvas><canvas id="over"></canvas><div id="mark"><svg class="logo" viewBox="4 0 268 48" aria-hidden="true"><use href="#logo"/></svg></div>
+    <div id="start"><svg viewBox="0 0 230 120" aria-hidden="true"><path d="M115 16 30 112h170z" fill="#e8bd72" opacity=".16"/><rect x="97" y="0" width="36" height="14" rx="4" fill="#edf1ee"/><circle cx="115" cy="15" r="6" fill="#17211d" stroke="#edf1ee" stroke-width="3"/><path d="M62 84h106l22 28H40z" fill="#e8bd72"/><path d="M76 84 60 112M89 84l-9 28M102 84l-4 28M115 84v28M128 84l4 28M141 84l9 28M154 84l16 28M56 91h118M51 98h128M46 105h138" stroke="#17211d" stroke-width="1.3"/></svg><p>盤の真上から写すだけで、棋譜になります</p></div>
+  </div>
+  <div id="stat" role="status"><i id="dot"></i><span id="msg">写しかたを選んでください</span></div><div id="prog"></div>
+  <p id="now" class="min"></p>
+  <section id="run" hidden><button id="bCorner">四隅を手で合わせる</button><button id="bStop" class="main">終局・止める</button><p id="awake" hidden>画面が自動で消えないようにできませんでした。iPhoneの設定の「画面表示と明るさ」で「自動ロック」を「なし」にしてください</p><label id="zoomBox" hidden>ズーム<input type="range" id="zoom"></label></section>
+</header>
+
+<main>
+  <section id="pick"><button class="main" id="bCam">カメラで記録する</button><button id="bFile">動画から起こす</button><button id="bDemo">見本を見る</button><input type="file" id="file" accept="video/*" hidden></section>
+  <section id="game" hidden>
+    <div><div id="two"><img id="shot" alt="この手のときの盤の写真"><button id="bBig" aria-label="局面図の大きさを切り替える"><canvas id="board" role="img" aria-label="局面図"></canvas></button></div>
+      <div id="nav"><button id="bPrev" aria-label="一手もどる">‹</button><p id="last" class="min" aria-live="polite"></p><button id="bFwd" aria-label="一手すすむ">›</button></div>
+      <div id="acts"><button id="bFix">この手を直す</button><button id="bNext"></button></div></div>
+    <div><div id="lh"><h2>棋譜</h2><span id="cnt"></span></div><ol id="list"></ol>
+      <div id="out" hidden><label>先手<input id="nS" autocomplete="off"></label><label>後手<input id="nG" autocomplete="off"></label><button id="bCopy" class="main">KIFをコピー</button><button id="bSave">KIFを保存</button></div></div>
+  </section>
+</main>
+
+<dialog id="dFix"><h2 id="fT" class="min"></h2><img id="fI" alt="この手のときの盤"><p id="fN"></p><div class="row" id="fA"></div><div class="row"><select id="fS" aria-label="ほかの手を選ぶ"></select></div><div class="two"><button id="fD">この手から消す</button><button id="fC">とじる</button></div></dialog>
+<dialog id="dBook"><h2>棋譜帳</h2><div id="bk"></div><button id="bkC" style="width:100%">とじる</button><small id="ver"></small></dialog>
+
+<script src="./engine.js"></script>
+<script src="./sim.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
