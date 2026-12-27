@@ -52,6 +52,7 @@ module.exports = async function (page, t) {
   t.ok(rolled.st === 'roll' && rolled.sp > 5, `上にはらうと投げる (${(rolled.sp || 0).toFixed(1)}m/s)`);
   t.ok(Math.abs(rolled.x - aimed) < .02, 'はらっている間にボールが横へずれない');
   const one = await page.evaluate(() => window.__settle());
+  await page.waitForTimeout(800);   // はらった直後の 1 回目のタップを、Chromium が「流れを止めるタップ」と見なして捨てることがある
   t.ok(one.st === 'aim', `倒れたあと、次の投球になる (${one.n} コマ)`);
   await page.evaluate(() => window.__game());
   const end = await page.evaluate(() => { const { G, totals } = window.__g; return { st: G.st, shown: +document.getElementById('tot').textContent, sum: totals(G.pl[0].f)[9], open: !document.getElementById('end').hidden, f: JSON.stringify(G.pl[0].f) }; });
