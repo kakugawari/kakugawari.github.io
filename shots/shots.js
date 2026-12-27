@@ -15,10 +15,11 @@ const U = 'http://localhost:8123/bowling/';
     if (init) await p.addInitScript(init);
     if (safe) { const d = await c.newCDPSession(p); try { await d.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } }); } catch (e) { console.log('safe area:', e.message); } }
     await p.goto(U, { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready); return p; };
-  const step = process.env.STEP || 'all';
+  const PART = process.env.PART;
   try {
+    if (PART === 'phone') {
     const p = await open(() => { window.__test = window.__noloop = true; });
-    let i = 0; const shot = async n => { await p.evaluate(() => __g.draw()); await p.screenshot({ path: `out/${String(++i).padStart(2, '0')}-${n}.png` }); };
+    let i = 0; const shot = async n => { await p.evaluate(() => __g.draw()); await p.screenshot({ path: `out/${String(++i).padStart(2, '0')}-${n}.jpg`, type: 'jpeg', quality: 88 }); };
     const run = (n, k = 60) => p.evaluate(([n, k]) => { for (let i = 0; i < n; i++) __g.tick(1 / k); }, [n, k]);
     await run(200); await shot('title');
     await p.tap('#howB'); await shot('how'); await p.tap('#howX');
@@ -35,23 +36,26 @@ const U = 'http://localhost:8123/bowling/';
     await p.evaluate(() => { __g.show(1, '時速 28km'); }); await p.waitForTimeout(900); await run(35); await shot('strike1');
     await p.evaluate(() => { __g.show(3, '時速 28km'); }); await p.waitForTimeout(1100); await run(45); await shot('strike3');
     await p.tap('#menuB'); await shot('menu'); await p.tap('#home');
+    }
+    if (PART === 'live') {
     // ふつうに動かす (止めない版): 本物の指で 3 投
     const q = await open(() => { window.__test = true; });
     await q.tap('[data-m="1"]'); await q.tap('#duoGo'); await q.waitForTimeout(1500);
-    const d = await q.context().newCDPSession(q); const T = (type, x, y) => d.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    for (let k = 0; k < 3; k++) {
+    const d = await q.context().newCDPSession(q);
+    // 描画が遅い (CPU) ので、指の動きの時刻をこちらで付けて、待たずに続けて送る
+    for (let k = 0; k < 2; k++) {
       await q.waitForFunction(() => __g.G.st === 'aim', null, { timeout: 120000 });
-      await T('touchStart', 215, 620); for (let i = 1; i <= 5; i++) { await T('touchMove', 215 + i * 3, 620); await q.waitForTimeout(20); } await q.waitForTimeout(160);
-      for (let i = 1; i <= 6; i++) { await T('touchMove', 230, 620 - i * 40); await q.waitForTimeout(12); } await T('touchEnd');
-      await q.waitForTimeout(100); console.log('指で投げた', k, await q.evaluate(() => [__g.G.st, __g.G.sp, __g.G.x])); if (k === 1) { await q.waitForTimeout(3000); await q.screenshot({ path: 'out/live.png' }); }
+      const t0 = Date.now() / 1000, ev = [['touchStart', 215, 620, 0]]; for (let i = 1; i <= 5; i++) ev.push(['touchMove', 215 + i * 3, 620, i * .02]); for (let i = 1; i <= 7; i++) ev.push(['touchMove', 230, 620 - i * 30, .3 + i * .014]); ev.push(['touchEnd', 0, 0, .41]);
+      await Promise.all(ev.map(([type, x, y, t]) => d.send('Input.dispatchTouchEvent', { type, timestamp: t0 + t, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })));
+      console.log('指で投げた', k, await q.evaluate(() => [__g.G.st, __g.G.sp, __g.G.x, document.getElementById('hint').textContent])); if (k === 0) { await q.waitForTimeout(2500); await q.screenshot({ path: 'out/live.png' }); }
     }
     await q.waitForFunction(() => __g.G.st === 'aim', null, { timeout: 120000 }); console.log('live', await q.evaluate(() => JSON.stringify(__g.G.pl[0].f)));
     // Safari のタブ (低い画面)
     const s = await open(() => { window.__test = window.__noloop = true; }, false, { ...dev, viewport: { width: 430, height: 739 } });
     await s.evaluate(() => { __g.tick(.01); __g.draw(); }); await s.screenshot({ path: 'out/safari-title.png' });
     await s.tap('[data-m="3"]'); await s.screenshot({ path: 'out/safari-duo.png' }); await s.tap('#duoX'); await s.tap('#howB'); await s.screenshot({ path: 'out/safari-how.png' });
-    // 比べる: 元のアーティファクトの設定画面などは同じ HTML
-    await require('./icon.js')(b, U, open);
+    }
+    if (PART === 'icon') await require('./icon.js')(b, U, open);
   } catch (e) { console.log('FAIL', e.stack); process.exitCode = 1; }
   console.log('errors', JSON.stringify(errs)); await b.close(); srv.kill();
 })();

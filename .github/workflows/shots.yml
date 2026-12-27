@@ -1,23 +1,32 @@
-# 見た目の確認だけの、一時的な仕事 (main には入れない)
+# 見た目の確認だけの、一時的な仕事 (main には入れない)。写真は claude/bowling-shots-<番号> に置く
 name: shots
 on:
   push:
     branches: [claude/bowling-shots]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [phone, live, icon, check]
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: node shots/shots.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots
-          path: out
+      - if: matrix.part == 'check'
+        run: node tools/browser-check.js bowling
+      - if: matrix.part != 'check'
+        run: node shots/shots.js
+      - if: always() && matrix.part != 'check'
+        run: |
+          cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/bowling-shots-$PART"
