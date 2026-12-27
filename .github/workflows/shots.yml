@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [live, icon, diag]
+        part: [live, icon, check, phone]
     env:
       PART: ${{ matrix.part }}
     steps:

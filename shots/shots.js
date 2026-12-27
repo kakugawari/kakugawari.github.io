@@ -40,6 +40,7 @@ const U = 'http://localhost:8123/bowling/';
     if (PART === 'live') {
     // ふつうに動かす (止めない版): 本物の指で 3 投
     const q = await open(() => { window.__test = true; window.__ev = []; for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(k, e => __ev.push([k.slice(7), Math.round(e.timeStamp), Math.round(e.clientY)]), true); });
+    await q.evaluate(() => { const r = __g.gl.render; let l = -1e9; __g.gl.render = (...a) => { if (performance.now() - l > 6000) { l = performance.now(); r.apply(__g.gl, a); } }; });   // 絵は 6 秒に 1 回だけ
     await q.tap('[data-m="1"]'); await q.tap('#duoGo'); await q.waitForTimeout(1500);
     const d = await q.context().newCDPSession(q);
     // 描画が遅い (CPU) ので、指の動きの時刻をこちらで付けて、待たずに続けて送る

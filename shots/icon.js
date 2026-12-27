@@ -12,6 +12,7 @@ module.exports = async (b, U, open) => {
       const pin = (x, y, z, rz, rx) => { const o = new T.Mesh(g.pinG, g.pinM); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = o.receiveShadow = true; s.add(o); };
       pin(-.165, .245, -.16, .48, -.2); pin(.17, .245, -.16, -.5, -.2); pin(.005, .33, -.3, -.05, -.35);
       const bl = new T.Mesh(g.ballG, g.ballM); g.ballM.map = g.ballT[0]; bl.position.set(0, g.P.R, .12); bl.rotation.set(-.55, -.5, .1); bl.castShadow = true; s.add(bl);
+      const sh = new T.Mesh(new T.PlaneGeometry(.3, .3), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: g.tex(128, 128, c => { const r = c.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, '#200a04e6'); r.addColorStop(.45, '#3a1a08b0'); r.addColorStop(1, '#3a1a0800'); c.fillStyle = r; c.fillRect(0, 0, 128, 128); }) })); sh.rotation.x = -Math.PI / 2; sh.position.set(.01, .002, .12); s.add(sh);
       const c = new T.PerspectiveCamera(30, 1, .05, 20); c.position.set(0, .3, 1.16); c.lookAt(0, .222, -.1); g.gl.render(s, c); }, [v]);
     await p.screenshot({ path: `out/icon-b${v}.png` });
   }
