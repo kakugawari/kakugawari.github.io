@@ -108,6 +108,54 @@ module.exports = async function (page, t) {
     t.ok(r.top >= 0 && r.bottom <= r.h, `${id === 'how' ? 'あそびかた' : '称号の一覧'}が画面におさまる (${Math.round(r.top)}〜${Math.round(r.bottom)} / ${r.h})`);
     await page.locator(close).tap();
   }
+  await moyo(page, t, saved);
   t.ok(errs.length === 0, errs.length ? '遊んでいる間のエラー: ' + errs.join(' / ') : '遊んでいる間にエラーが出ない');
   await page.evaluate(() => localStorage.removeItem('kakugawari:bowling'));
 };
+
+// ボールの模様: 模様が無かった版 (2d37d44) の記録が残ったまま、新しい版を開くところから
+async function moyo(page, t, saved) {
+  const old = { thrown: 60, ball: 3, lv: 2, bump: false, guide: false, snd: false, best: 171, ball2: 5, ball3: 0, wear: 's2', got: { g1: 1, s1: 1, s2: 1 }, sum: { g: 3, s: 9, k: 240 } };
+  // 閉じるときに今の版が書きこむので、書き終わったあと (次のページが動く前) に入れかえる
+  await page.addInitScript((o) => { if (!sessionStorage.getItem('old')) { sessionStorage.setItem('old', '1'); localStorage.setItem('kakugawari:bowling', JSON.stringify({ app: o })); } }, old);
+  await page.goto(t.URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__g);
+  const S = await page.evaluate(() => window.__g.S);
+  t.ok(Object.keys(old).every((k) => JSON.stringify(S[k]) === JSON.stringify(old[k])), `前の版の色・自己ベスト・称号・設定が、そのまま残る (${S.best}点、称号 ${Object.keys(S.got).length}こ)`);
+  t.ok(S.pt === 240 && S.pat === 0, `前の版で倒した本数が、はじめの点数になる (${S.pt}点)`);
+  const label = await page.evaluate(() => document.getElementById('bookC').textContent + ' ' + document.getElementById('best').textContent);
+  t.ok(/^3 \//.test(label) && label.includes('171'), `画面の称号と自己ベストも同じ (${label})`);
+
+  await page.locator('#moyoB').tap();
+  const n = await page.evaluate(() => ({ all: document.querySelectorAll('#moyoL button').length, open: document.querySelectorAll('#moyoL button:not(:disabled)').length, pics: [...document.querySelectorAll('#moyoL img')].every((i) => i.src.startsWith('data:image/png') && i.naturalWidth === 132), uniq: new Set([...document.querySelectorAll('#moyoL img')].map((i) => i.src)).size, r: (({ top, bottom }) => [top, bottom, innerHeight])(document.querySelector('#moyo .panel').getBoundingClientRect()) }));
+  t.ok(n.all === 9 && n.open === 2, `240点では、模様 9 つのうち 2 つを選べる (${n.open} / ${n.all})`);
+  t.ok(n.pics && n.uniq === 9, '9 つの見本の絵が、ぜんぶちがう');
+  t.ok(n.r[0] >= 0 && n.r[1] <= n.r[2], `模様の画面がおさまる (${n.r.map(Math.round).join(' ')})`);
+  await page.locator('#moyoL [data-p="2"]').tap({ force: true });
+  t.ok(await page.evaluate(() => window.__g.S.pat) === 0, 'まだの模様は、押しても選べない');
+  await page.locator('#moyoL [data-p="1"]').tap();
+  await page.locator('#moyoX').tap();
+  t.ok((await saved()).pat === 1 && (await saved()).ball === 3, '選んだ模様が残り、ボールの色は変わらない');
+
+  // 2人: 別々の模様。終わると 2 人ぶんの点数がたまる
+  await page.locator('[data-m="2"]').tap();
+  await page.locator('[data-mo="1"]').tap();
+  t.ok((await page.locator('#moyoW').textContent()).includes('2'), 'プレイヤー2 の模様を選ぶ画面だと分かる');
+  await page.locator('#moyoX').tap();
+  await page.locator('#duoGo').tap();
+  const maps = await page.evaluate(() => { const { G, ballM, ballTex, shoot } = window.__g, first = ballM.map === ballTex(3, 1); while (G.c === 0 && G.st === 'aim') { shoot(7.5, 0, 0); window.__settle(); } return [first, G.c === 1 && ballM.map === ballTex(5, 0), G.pl.map((p) => p.q).join()]; });
+  t.ok(maps[0] && maps[1] && maps[2] === '1,0', `順番が変わると、ボールの色も模様もその人の物になる (${maps[2]})`);
+  await page.evaluate(() => window.__game());
+  const e = await page.evaluate(() => { const { S, G, totals } = window.__g, b = document.querySelector('#end .panel').getBoundingClientRect(); return { pt: S.pt, add: G.pl.reduce((a, p) => a + totals(p.f)[9], 0), txt: document.getElementById('gain').innerText.replace(/\s+/g, ' '), isNew: document.getElementById('gain').classList.contains('new'), best: S.best, r: [b.top, b.bottom, innerHeight] }; });
+  t.ok(e.pt === 240 + e.add && e.txt.includes(`+${e.add}`), `最後まで遊ぶと、2 人の点数がたまる (240 + ${e.add} = ${e.pt}。${e.txt})`);
+  t.ok(e.isNew === e.pt >= 300 && e.r[0] >= 0 && e.r[1] <= e.r[2], `新しい模様のお知らせが、結果の画面におさまる (${e.r.map(Math.round).join(' ')})`);
+  t.ok(e.best === 171, '2人の点数では、自己ベストは変わらない');
+  await page.locator('#gain').tap();
+  t.ok(await page.locator('#moyoL [data-p="2"]').isEnabled(), 'たまった分の模様が選べるようになる');
+  await page.locator('#moyoL [data-p="2"]').tap();
+  await page.evaluate(() => PWA.flush());
+  await page.goto(t.URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__g);
+  const b = await page.evaluate(() => window.__g.S);
+  t.ok(b.pt === e.pt && b.pat === 2 && b.ball === 3 && b.got.s2 === 1, `開き直しても、点数と模様が残る (${b.pt}点)`);
+}
