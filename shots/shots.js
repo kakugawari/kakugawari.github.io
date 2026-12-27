@@ -39,7 +39,7 @@ const U = 'http://localhost:8123/bowling/';
     }
     if (PART === 'live') {
     // ふつうに動かす (止めない版): 本物の指で 3 投
-    const q = await open(() => { window.__test = true; });
+    const q = await open(() => { window.__test = true; window.__ev = []; for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(k, e => __ev.push([k.slice(7), Math.round(e.timeStamp), Math.round(e.clientY)]), true); });
     await q.tap('[data-m="1"]'); await q.tap('#duoGo'); await q.waitForTimeout(1500);
     const d = await q.context().newCDPSession(q);
     // 描画が遅い (CPU) ので、指の動きの時刻をこちらで付けて、待たずに続けて送る
@@ -47,6 +47,7 @@ const U = 'http://localhost:8123/bowling/';
       await q.waitForFunction(() => __g.G.st === 'aim', null, { timeout: 120000 });
       const t0 = Date.now() / 1000, ev = [['touchStart', 215, 620, 0]]; for (let i = 1; i <= 5; i++) ev.push(['touchMove', 215 + i * 3, 620, i * .02]); for (let i = 1; i <= 7; i++) ev.push(['touchMove', 230, 620 - i * 30, .3 + i * .014]); ev.push(['touchEnd', 0, 0, .41]);
       await Promise.all(ev.map(([type, x, y, t]) => d.send('Input.dispatchTouchEvent', { type, timestamp: t0 + t, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })));
+      console.log('ev', JSON.stringify(await q.evaluate(() => window.__ev.splice(0))));
       console.log('指で投げた', k, await q.evaluate(() => [__g.G.st, __g.G.sp, __g.G.x, document.getElementById('hint').textContent])); if (k === 0) { await q.waitForTimeout(2500); await q.screenshot({ path: 'out/live.png' }); }
     }
     await q.waitForFunction(() => __g.G.st === 'aim', null, { timeout: 120000 }); console.log('live', await q.evaluate(() => JSON.stringify(__g.G.pl[0].f)));
@@ -55,6 +56,7 @@ const U = 'http://localhost:8123/bowling/';
     await s.evaluate(() => { __g.tick(.01); __g.draw(); }); await s.screenshot({ path: 'out/safari-title.png' });
     await s.tap('[data-m="3"]'); await s.screenshot({ path: 'out/safari-duo.png' }); await s.tap('#duoX'); await s.tap('#howB'); await s.screenshot({ path: 'out/safari-how.png' });
     }
+    if (PART === 'diag') await require('./diag.js')(b, U, open, dev);
     if (PART === 'icon') await require('./icon.js')(b, U, open);
   } catch (e) { console.log('FAIL', e.stack); process.exitCode = 1; }
   console.log('errors', JSON.stringify(errs)); await b.close(); srv.kill();
