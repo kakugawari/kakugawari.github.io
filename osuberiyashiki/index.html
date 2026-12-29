@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3a2a52">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>おすべり屋敷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div id="app">
+  <div id="top">
+    <div id="scr">
+      <canvas id="cv" width="384" height="288"></canvas>
+      <div id="hud"><span id="score">0</span></div>
+      <div id="ban"></div>
+    </div>
+  </div>
+  <div id="pad">
+    <div class="sys"><button id="mute">おと ♪</button><button id="menu">メニュー</button></div>
+    <div class="dp"><button data-k="L" aria-label="ひだり">◀</button><button data-k="R" aria-label="みぎ">▶</button></div>
+    <div class="ab"><button data-k="A" class="a">とぶ</button><button data-k="B" class="b">きる</button></div>
+  </div>
+</div>
+<div id="ov"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
