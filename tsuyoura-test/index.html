@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>つようら王 おためし</title>
+<!-- ここから: アプリ置き場の共通の殻を読むための行だけを足した (ほかは もとのまま) -->
+<meta name="theme-color" content="#f4ecdc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<!-- ここまで -->
+<style>
+:root{--ink:#2b2118;--paper:#f4ecdc;--wood:#e3b96b;--line:#5a4020;--red:#b3321f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;touch-action:manipulation}
+main{max-width:460px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
+h1{font-size:18px;margin:0 0 6px}
+#msg{min-height:26px;font-weight:700;font-size:16px}
+#msg.err{color:var(--red);font-size:14px}
+.hand{display:flex;flex-wrap:wrap;gap:4px;min-height:46px;align-items:center;font-size:13px}
+.hand button{height:44px;min-width:44px;font:700 20px "Hiragino Mincho ProN","Noto Serif CJK JP",serif;background:#f3d79b;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:0 6px}
+.hand button.sel{background:#fff3a8;outline:3px solid var(--red)}
+.hand small{font:12px sans-serif}
+#board{display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));background:var(--wood);border:2px solid var(--line);aspect-ratio:9/9.8;user-select:none;-webkit-user-select:none}
+#board button{all:unset;display:flex;align-items:center;justify-content:center;border:.5px solid var(--line);font:700 clamp(20px,6.4vw,29px) "Hiragino Mincho ProN","Noto Serif CJK JP",serif;cursor:pointer;min-width:0;min-height:0;position:relative}
+#board .g span{transform:rotate(180deg)}#board .pr{color:var(--red)}
+#board .last{background:#d99a45}#board .sel{background:#fff3a8}
+#board .can::after{content:"";position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:#b3321f88}
+.row{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.row>button,select,dialog button{min-height:46px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 14px}
+.row>button.main{background:var(--ink);color:#fff}
+button:disabled{opacity:.4}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;background:#fff;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px}
+dt{color:#6b5a45}dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+footer{font-size:12px;line-height:1.7;color:#6b5a45}footer a{color:inherit}
+dialog{border:0;border-radius:14px;padding:18px;text-align:center}dialog button{margin:10px 6px 0;min-width:100px}
+</style></head><body><main>
+<h1>つようら王11micro おためし</h1>
+<div id="msg" role="status">エンジンを読み込んでいます…</div>
+<div class="hand" id="h1"></div>
+<div id="board"></div>
+<div class="hand" id="h0"></div>
+<div class="row"><button id="undo">まった</button><button id="new">はじめから</button>
+<label>1手 <select id="sec"><option value="1000">1秒</option><option value="3000" selected>3秒</option><option value="5000">5秒</option></select></label></div>
+<div class="row"><button class="main" id="bench">はやさを測る（3秒）</button></div>
+<dl><dt>1秒に読んだ局面</dt><dd id="nps">－</dd><dt>読んだ局面の合計</dt><dd id="nodes">－</dd><dt>読みの深さ</dt><dd id="depth">－</dd><dt>形勢（あなたから見て）</dt><dd id="score">－</dd><dt>考えた時間</dt><dd id="time">－</dd><dt>準備にかかった時間</dt><dd id="load">－</dd></dl>
+<footer>エンジン：<a href="https://github.com/yaneurao/YaneuraOu">やねうら王</a>（GPLv3、<a href="SOURCE.txt">変更点とソース</a>）<br>評価関数：つようら王11micro © 2026 やねうら王プロジェクト（<a href="engine/LICENSE-eval.txt">MIT</a>）</footer>
+</main>
+<dialog id="dlg"><b>成りますか？</b><br><button value="1">成る</button><button value="0">成らない</button></dialog>
+<script>
+'use strict';
+const $=i=>document.getElementById(i);
+const JP={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛',K:'玉','+P':'と','+L':'杏','+N':'圭','+S':'全','+B':'馬','+R':'龍'};
+const HO=['R','B','G','S','N','L','P'];
+// 駒は {t:種類, s:0=あなた/1=相手}。盤は左上(9一)から
+function start(){const b=Array(81).fill(null);'LNSGKGSNL'.split('').forEach((t,i)=>{b[i]={t,s:1};b[72+i]={t,s:0}});
+ for(let i=0;i<9;i++){b[18+i]={t:'P',s:1};b[54+i]={t:'P',s:0}}
+ b[10]={t:'R',s:1};b[16]={t:'B',s:1};b[64]={t:'B',s:0};b[70]={t:'R',s:0};
+ return{b,h:[{},{}],turn:0}}
+const G=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,0]],DI=[[-1,-1],[-1,1],[1,-1],[1,1]],OR=[[-1,0],[1,0],[0,-1],[0,1]];
+const STEP={P:[[-1,0]],N:[[-2,-1],[-2,1]],S:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,1]],G,'+P':G,'+L':G,'+N':G,'+S':G,K:[...DI,...OR],'+B':OR,'+R':DI};
+const RUN={L:[[-1,0]],B:DI,R:OR,'+B':DI,'+R':OR};
+function reach(b,i){const p=b[i],d=p.s?-1:1,r=i/9|0,c=i%9,o=[];
+ const at=(y,x)=>y>=0&&y<9&&x>=0&&x<9;
+ for(const[a,e]of STEP[p.t]||[]){const y=r+a*d,x=c+e*d;if(at(y,x)&&b[y*9+x]?.s!==p.s)o.push(y*9+x)}
+ for(const[a,e]of RUN[p.t]||[])for(let y=r+a*d,x=c+e*d;at(y,x);y+=a*d,x+=e*d){const q=b[y*9+x];if(q?.s!==p.s)o.push(y*9+x);if(q)break}
+ return o}
+function inCheck(b,s){const k=b.findIndex(p=>p&&p.t==='K'&&p.s===s);return b.some((p,i)=>p&&p.s!==s&&reach(b,i).includes(k))}
+const sq=i=>(9-i%9)+'abcdefghi'[i/9|0],un=u=>'abcdefghi'.indexOf(u[1])*9+9-u[0];
+function play(st,u){const n={b:st.b.slice(),h:[{...st.h[0]},{...st.h[1]}],turn:1-st.turn},s=st.turn,to=un(u.slice(2,4));
+ if(u[1]==='*'){n.h[s][u[0]]--;n.b[to]={t:u[0],s}}
+ else{const f=un(u),cap=n.b[to];if(cap){const t=cap.t.replace('+','');n.h[s][t]=(n.h[s][t]||0)+1}
+  n.b[to]={t:(u[4]?'+':'')+n.b[f].t,s};n.b[f]=null}
+ return n}
+const stuck=(t,to,s)=>{const r=s?8-(to/9|0):to/9|0;return(t==='P'||t==='L')&&r===0||t==='N'&&r<2};
+function legal(st,noMate){const s=st.turn,o=[];
+ st.b.forEach((p,i)=>{if(!p||p.s!==s)return;for(const t of reach(st.b,i)){const u=sq(i)+sq(t),z=x=>s?x>53:x<27;
+  if(!stuck(p.t,t,s))o.push(u);if('PLNSBR'.includes(p.t)&&(z(i)||z(t)))o.push(u+'+')}});
+ for(const t of HO)if(st.h[s][t])for(let i=0;i<81;i++){if(st.b[i]||stuck(t,i,s))continue;
+  if(t==='P'&&[0,1,2,3,4,5,6,7,8].some(r=>{const q=st.b[r*9+i%9];return q&&q.t==='P'&&q.s===s}))continue;o.push(t+'*'+sq(i))}
+ return o.filter(u=>{const n=play(st,u);if(inCheck(n.b,s))return false;
+  return!(u[0]==='P'&&u[1]==='*'&&!noMate&&inCheck(n.b,1-s)&&!legal(n,true).length)})}
+const key=st=>JSON.stringify([st.b.map(p=>p?p.t+p.s:0),HO.map(t=>[st.h[0][t]||0,st.h[1][t]||0]),st.turn]);
+
+let hist=[start()],moves=[],sel=null,ok=[],over=false,busy=true,ready=false,mode='',t0=performance.now(),tGo=0,side=0,why='';
+const cur=()=>hist[hist.length-1];
+const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
+function draw(){const st=cur(),last=moves.length?un(moves[moves.length-1].slice(2,4)):-1;
+ const can=new Set(ok.filter(u=>sel&&u.startsWith(sel)).map(u=>un(u.slice(2,4))));
+ $('board').replaceChildren(...st.b.map((p,i)=>{const e=document.createElement('button');
+  e.className=[p&&p.s?'g':'',p&&p.t[0]==='+'?'pr':'',i===last?'last':'',sel===sq(i)?'sel':'',can.has(i)?'can':''].join(' ');
+  e.dataset.sq=sq(i);e.setAttribute('aria-label',(9-i%9)+'の'+(1+(i/9|0))+(p?(p.s?' 相手の':' ')+JP[p.t]:''));
+  if(p){const x=document.createElement('span');x.textContent=JP[p.t];e.append(x)}e.onclick=()=>tap(i);return e}));
+ for(const s of[0,1]){const h=$('h'+s);h.replaceChildren(s?'つようら王の持ち駒 ':'あなたの持ち駒 ');
+  for(const t of HO)if(st.h[s][t]){const e=document.createElement('button');e.textContent=JP[t];const m=document.createElement('small');m.textContent=st.h[s][t]>1?'×'+st.h[s][t]:'';e.append(m);
+   e.disabled=!!s;if(sel===t+'*')e.className='sel';e.onclick=()=>{if(busy||over)return;sel=sel===t+'*'?null:t+'*';draw()};h.append(e)}}
+ $('undo').disabled=busy||moves.length<2;$('new').disabled=$('bench').disabled=busy}
+function tap(i){if(busy||over)return;const p=cur().b[i];
+ const c=sel?ok.filter(u=>u.startsWith(sel)&&u.slice(2,4)===sq(i)):[];
+ if(c.length){const go=u=>{sel=null;push(u);if(!over)think()};
+  if(c.length===2){const d=$('dlg');d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();go(c.find(u=>!!u[4]===(b.value==='1')))});d.showModal()}else go(c[0]);return}
+ sel=p&&p.s===0&&sel!==sq(i)?sq(i):null;draw()}
+function push(u){hist.push(play(cur(),u));moves.push(u);ok=legal(cur());
+ if(!ok.length)end(cur().turn?'あなたの勝ち！おめでとう！':'つようら王の勝ちです');
+ else if(hist.filter(h=>key(h)===key(cur())).length>=4)end('同じ局面が4回：千日手です');
+ else if(cur().turn===0)say(inCheck(cur().b,0)?'王手！ あなたの番です':'あなたの番です');draw()}
+function end(t){over=true;say(t)}
+const W=new Worker('engine/worker.js');
+const usi=s=>W.postMessage(s);
+function go(pos,ms,m){mode=m;busy=true;draw();tGo=performance.now();usi(pos);usi('go movetime '+ms)}
+function think(){say('つようら王が考えています…');side=1;go('position startpos moves '+moves.join(' '),+$('sec').value,'play')}
+const num=n=>(+n).toLocaleString('ja-JP');
+W.onerror=e=>fatal(e.message||'読み込みに失敗しました');
+function fatal(t){busy=true;ready=false;draw();say('エンジンを動かせませんでした：'+t,1)}
+W.onmessage=({data:d})=>{
+ if(d.type==='error')return fatal(d.message);
+ if(d.type==='ready'){for(const c of['usi','setoption name USI_Hash value 16','setoption name EvalDir value /eval','setoption name BookFile value no_book','isready'])usi(c);return}
+ if(typeof d!=='string')return;
+ if(/^info string.*error/i.test(d)){why=d.slice(12);return fatal(why)}
+ if(d==='readyok'){ready=true;busy=false;ok=legal(cur());$('load').textContent=((performance.now()-t0)/1000).toFixed(1)+'秒';usi('usinewgame');say('あなたの番です（先手）');return draw()}
+ if(d.startsWith('info ')&&d.includes(' score ')){const g=k=>(d.match(new RegExp(' '+k+' (\\S+)'))||[])[1];
+  if(/multipv [2-9]/.test(d))return;
+  if(g('nps'))$('nps').textContent=num(g('nps'));if(g('nodes'))$('nodes').textContent=num(g('nodes'));if(g('depth'))$('depth').textContent=g('depth')+'手';
+  const m=d.match(/ score (cp|mate) ([+-]?\d*)/),k=side?-1:1;
+  if(m)$('score').textContent=m[1]==='cp'?(v=>(v>0?'+':'')+num(v))(m[2]*k||0):((m[2][0]==='-'?-1:1)*k>0?'あなたの勝ち筋':'相手の勝ち筋');return}
+ if(d.startsWith('bestmove')){$('time').textContent=((performance.now()-tGo)/1000).toFixed(1)+'秒';busy=false;const u=d.split(' ')[1];
+  if(mode==='bench'){say(over?'測りおわりました':'測りおわりました。あなたの番です');return draw()}
+  if(u==='resign')end('つようら王が投了。あなたの勝ち！');else if(u==='win')end('つようら王の入玉宣言勝ちです');
+  else if(!ok.includes(u))return fatal('おかしな指し手 '+u);else push(u);draw()}
+};
+$('undo').onclick=()=>{if(busy)return;const n=moves.length%2?1:2;hist.splice(-n);moves.splice(-n);over=false;sel=null;ok=legal(cur());say('あなたの番です');draw()};
+$('new').onclick=()=>{if(busy)return;hist=[start()];moves=[];over=false;sel=null;ok=legal(cur());usi('usinewgame');say('あなたの番です（先手）');draw()};
+$('bench').onclick=()=>{say('はやさを測っています…');side=0;go('position startpos',3000,'bench')};
+draw();W.postMessage({type:'init'});
+</script></body></html>
