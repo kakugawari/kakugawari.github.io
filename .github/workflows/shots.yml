@@ -1,0 +1,24 @@
+# 見た目と動きの確認だけの、一時的な仕事 (main には入れない)
+name: shots
+on:
+  push:
+    branches: [claude/tsuyoura-test-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra > /dev/null
+      - run: node shots/shots.js
+      - if: always()
+        run: |
+          cd out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/tsuyoura-test-shots-out"
