@@ -729,15 +729,36 @@ const mb=$('mute');const showMute=()=>{mb.textContent=save.mute?'おと ×':'お
 mb.addEventListener('click',()=>{audio();save.mute=!save.mute;store();showMute()});
 
 /* ---------- input ---------- */
-for(const b of document.querySelectorAll('#pad button[data-k]')){const k=b.dataset.k;
- const on=e=>{e.preventDefault();audio();K[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
- const off=e=>{K[k]=0;b.classList.remove('on')};
- b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
- b.addEventListener('contextmenu',e=>e.preventDefault())}
+// どのボタンが押されているかは「いま画面にふれている指が、どこにあるか」から毎回決め直す。
+// ボタンごとに 押した・離した を数えると、◀ から ▶ へ指をすべらせたときに ◀ のままになり、
+// 離した合図が届かなかったときも押しっぱなしになる (2026-12-30 に直した)
+const pad=$('pad'),btn={},held=new Map();let lit=new Set();
+for(const b of pad.querySelectorAll('button[data-k]'))btn[b.dataset.k]=b;
+const mid=k=>{const r=btn[k].getBoundingClientRect();return r.left+r.width/2};
+function keyAt(x,y){for(const k in btn){const r=btn[k].getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return k}return null}
+function follow(id,x,y){const now=keyAt(x,y),k=held.get(id);
+ if(k==='L'||k==='R')held.set(id,x<(mid('L')+mid('R'))/2?'L':'R');   // 左右は、まん中のどちら側か (ボタンから少しはみ出しても続く)
+ else if(now&&(!k||now==='A'||now==='B'))held.set(id,now)}
+function press(){const on=new Set(held.values());
+ for(const k in btn){if(on.has(k)&&!lit.has(k)){K[k]=1;btn[k].classList.add('on')}if(!on.has(k)&&lit.has(k)){K[k]=0;btn[k].classList.remove('on')}}lit=on}
+function release(){held.clear();press();for(const k in K)K[k]=0}
+// 指: 画面に残っている指だけを見る。もう無い指の分は、次に何かふれたときに必ず消える
+function touch(e){const ids=new Set();
+ for(const t of e.touches)if(pad.contains(t.target)&&!t.target.closest('.sys')){ids.add(t.identifier);follow(t.identifier,t.clientX,t.clientY)}
+ for(const id of held.keys())if(id!=='mouse'&&!ids.has(id))held.delete(id);
+ press();
+ if(pad.contains(e.target)&&!e.target.closest('.sys')){if(e.cancelable)e.preventDefault();audio()}}
+for(const n of ['touchstart','touchmove','touchend','touchcancel'])document.addEventListener(n,touch,{passive:false,capture:true});
+// マウス (パソコン)
+pad.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&keyAt(e.clientX,e.clientY)){e.preventDefault();audio();follow('mouse',e.clientX,e.clientY);press()}});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&held.has('mouse')){if(e.buttons&1)follow('mouse',e.clientX,e.clientY);else held.delete('mouse');press()}});
+for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerType==='mouse'&&held.delete('mouse'))press()});
+pad.addEventListener('contextmenu',e=>e.preventDefault());
 const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'A',z:'A',Z:'A',' ':'A',x:'B',X:'B',c:'C',C:'C'};
 addEventListener('keydown',e=>{const k=KM[e.key];if(k){K[k]=1;audio();e.preventDefault()}});
 addEventListener('keyup',e=>{const k=KM[e.key];if(k)K[k]=0});
-document.addEventListener('visibilitychange',()=>{for(const k in K)K[k]=0;
+for(const n of ['blur','pagehide'])addEventListener(n,release);
+document.addEventListener('visibilitychange',()=>{release();
  // 裏に回ったら曲を止め、戻ったら続ける (iPhone が戻すのを断ったときは、次にボタンを押したとき audio() が鳴らし直す)
  if(AC){if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})}});
 
