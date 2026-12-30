@@ -48,6 +48,32 @@ module.exports = async function (page, t) {
   const x1 = await T(() => window.__app.T.P.x);
   t.ok(x1 > x0 + 15, `▶ を押しっぱなしにすると右へ進む (${Math.round(x0)} → ${Math.round(x1)})`);
   t.ok(await T(() => window.__app.T.K.R === 0), '指を離すと止まる');
+
+  // 見張り (2026-12-30「左に入りっぱなしになる不具合」): 指を離さずに ◀ から ▶ へすべらせると、向きもついてくる。
+  // もとは、はじめに押したボタンに指がくっついたままで、▶ の上にいても左へ歩き続けた
+  const at = async (k) => { const b = await page.locator(`#pad [data-k="${k}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const move = (...pts) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts });
+  const keys = () => T(() => { const K = window.__app.T.K; return [K.L, K.R, K.A, K.B].join(''); });
+  const [pL, pR, pA, pB] = [await at('L'), await at('R'), await at('A'), await at('B')];
+  await down('L'); await page.waitForTimeout(120);
+  const k1 = await keys(); await move(pR); await page.waitForTimeout(80); const k2 = await keys();
+  const xa = await T(() => window.__app.T.P.x); await page.waitForTimeout(500); const xb = await T(() => window.__app.T.P.x);
+  t.ok(k1 === '1000' && k2 === '0100' && xb > xa + 5, `◀ から ▶ へ指をすべらせると右へ歩く (${k1} → ${k2}、${Math.round(xa)} → ${Math.round(xb)})`);
+  await move(pL); await page.waitForTimeout(80); const k3 = await keys();
+  await move({ x: pL.x - 20, y: pL.y - 90 }); await page.waitForTimeout(80); const k4 = await keys(); await up(); await page.waitForTimeout(50);
+  t.ok(k3 === '1000' && k4 === '1000' && await keys() === '0000', `▶ から ◀ へも変わり、少しはみ出しても続き、離すと止まる (${k3}, ${k4}, ${await keys()})`);
+  // 歩きながら とぶ・きる。片方の指を離しても、もう片方は残る
+  await down('R'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...pR, id: 0 }, { ...pB, id: 1 }] }); await page.waitForTimeout(60); const k5 = await keys();
+  await move({ ...pR, id: 0 }, { ...pA, id: 1 }); await page.waitForTimeout(60); const k6 = await keys(); await up(); await page.waitForTimeout(50);
+  t.ok(k5 === '0101' && k6 === '0110' && await keys() === '0000', `歩きながら きる → とぶ へもすべらせられる (${k5}, ${k6}, ${await keys()})`);
+  // 離した合図が届かなかったとき (通知や画面の切りかえ): 次にどこかにふれた時点で直る
+  await T(() => { window.__eat = (e) => e.stopImmediatePropagation(); for (const n of ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, window.__eat, true); });
+  await down('L'); await page.waitForTimeout(60); await up(); await page.waitForTimeout(60); const k7 = await keys();
+  await T(() => { for (const n of ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'lostpointercapture']) removeEventListener(n, window.__eat, true); });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 215, y: 40 }] }); await up(); await page.waitForTimeout(60);
+  t.ok(k7 === '1000' && await keys() === '0000', `離した合図が届かなくても、次にふれたとき止まる (${k7} → ${await keys()})`);
+  await down('L'); await page.waitForTimeout(60); await T(() => dispatchEvent(new Event('blur'))); const k8 = await keys(); await up();
+  t.ok(k8 === '0000', `ほかの画面に切りかわると、押しっぱなしが離れる (${k8})`);
   await wait(() => window.__app.T.P.on);
   await down('A'); const jumped = await wait(() => window.__app.T.P.vy < 0 && !window.__app.T.P.on, 1500); await up();
   t.ok(jumped, 'とぶ でジャンプする');
