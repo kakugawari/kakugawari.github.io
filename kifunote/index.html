@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>棋譜ノート</title>
+<meta name="claude:search" content="将棋の対局のあとに、うろ覚えでも棋譜を残せるアプリ。最後の盤や覚えている場面を駒で並べると、あいだの手順を計算でつなぐ。思い出せない所は空けたまま保存できる。藍色の表紙のノートと木の将棋盤の画面。棋譜入力、棋譜管理、KIF。">
+<meta name="description" content="うろ覚えでも残せる将棋の棋譜ノート">
+<meta name="theme-color" content="#1f3a5c">
+<!-- ホーム画面に追加して開いたとき、時計や電池の帯の下まで画面を描く -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<!-- エンジン (node tools/engines.js が書く。印の間は手で直さない) -->
+<script src="./engines/shogi/core.js"></script>
+<script src="./engines/shogi/kit.js"></script>
+<script src="./engines/shogi/kifu.js"></script>
+<script src="./engines/shogi/diagram.js"></script>
+<script src="./engines/shogi/review.js"></script>
+<!-- /エンジン -->
+</head>
+<body>
+
+<main id="home">
+  <header class="cover">
+    <h1>棋譜ノート</h1>
+    <p>覚えている所だけで、一局は残せる。</p>
+    <button type="button" id="bNew" class="big">今日の一局を残す</button>
+  </header>
+  <section class="shelf" aria-label="残した棋譜">
+    <h2 id="shelfT">残した棋譜</h2>
+    <ul id="list"></ul>
+    <p class="foot"><button type="button" id="bLic" class="link">水匠とライセンス</button><span>版 <span id="build"></span></span></p>
+  </section>
+</main>
+
+<main id="note" hidden>
+  <header class="top">
+    <button type="button" id="bHome" class="ic" aria-label="一覧にもどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="nTitle"></h2>
+    <label class="ic" id="bPhoto" aria-label="盤の写真をとる"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" id="fPhoto" accept="image/*"></label>
+  </header>
+  <div class="desk">
+    <div class="hand" id="hTop"></div>
+    <div id="wrap"><div id="files"></div><div id="ranks"></div><div id="board"></div></div>
+    <div class="hand" id="hBot"></div>
+  </div>
+  <section class="paper">
+    <p id="ask" aria-live="polite"></p>
+    <div id="chips"></div>
+    <div id="strip" aria-label="手順"></div>
+    <nav id="bar"></nav>
+  </section>
+  <button type="button" id="thumb" hidden aria-label="写真を大きく見る"><img alt=""></button>
+</main>
+
+<div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div>
+<div id="toast" role="status"></div>
+
+<script src="./senkei.js"></script>
+<script src="./core.js"></script>
+<script src="./suisho.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

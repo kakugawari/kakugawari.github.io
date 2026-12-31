@@ -1,0 +1,12 @@
+{
+  "id": "shogi",
+  "name": "将棋の道具箱",
+  "version": "1.0.0",
+  "about": "将棋の決まり (VS水匠と同じ土台と内蔵AI)、SFEN・日本語の符号、詰検査、棋譜の読み書き (KIF・KI2・CSA・SFEN)、局面図、感想戦の読み取り",
+  "files": ["core.js", "kit.js", "kifu.js", "diagram.js", "review.js", "kit-worker.js", "board.jpg", "piece.png"],
+  "load": ["core.js", "kit.js", "kifu.js", "diagram.js", "review.js"],
+  "globals": ["Shogi", "ShogiKit", "ShogiKifu", "ShogiDiagram", "ShogiReview"],
+  "from": "アーティファクト「将棋の道具箱」 https://claude.ai/artifact/ShEpArobYc75oevuabrVF4",
+  "use": "ShogiKit.setPos(ShogiKit.START); ShogiKit.legal(); ShogiKit.tsumeCheck(sfen);  重い読みは new Worker('./engines/shogi/kit-worker.js') で裏で。盤と駒の絵は board.jpg / piece.png",
+  "notes": "やねうら王 (水匠5) の強いAIは大きい (64MB) ので入れていない。内蔵AI は Shogi.think(ミリ秒)"
+}
