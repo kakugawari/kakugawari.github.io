@@ -41,6 +41,7 @@
   /* ---------- 一覧 ---------- */
   function home() {
     g = null; ED = null; $('note').hidden = true; $('home').hidden = false; candId++;
+    D.games = D.games.filter(function (x) { return x.photo || x.parts.length > 1 || x.parts[0].moves.length; });
     $('shelfT').hidden = !D.games.length;
     $('list').innerHTML = D.games.map(function (x) {
       var lp = x.parts[x.parts.length - 1], E = N.snapOf(N.sfenAt(lp, lp.moves.length)), m = '';
@@ -74,7 +75,10 @@
   }
   // 水匠: 手もとに本体の控えがあれば、だまって用意する。無ければ、62MB を取ってよいか聞いてから
   var asked = false;
-  function wake() { if (B.state !== 'off' || !B.can()) return; B.stored().then(function (y) { if (y || store.data.settings.suisho) B.load(); else { asked = true; draw(); } }); }
+  // 水匠に要るしるし (COOP/COEP) は sw.js が付けるので、はじめて開いた回だけは付いていない (次に開けば付いている)。
+  // その回は「水匠を使う」を押したときに読み直して、同じ一局へもどる。ひとりでに読み直すと、開いた札が急に閉じてしまう
+  function later() { try { return 'serviceWorker' in navigator && window.isSecureContext && !!navigator.serviceWorker.controller && !sessionStorage.getItem('kifunote-coi'); } catch (e) { return false; } }
+  function wake() { if (B.state !== 'off') return; if (!B.can()) { asked = later(); if (asked) draw(); return; } B.stored().then(function (y) { if (y || store.data.settings.suisho) B.load(); else { asked = true; draw(); } }); }
   B.onstate = function (s) { if (g && !ED) { if (s === 'on') cand = null; draw(); } };
 
   /* ---------- 写真 ---------- */
@@ -193,7 +197,10 @@
     if (a === 'join') return join(cur.p - 1);
     if (a === 'su') return askSuisho();
   };
-  function askSuisho() { sheet('<h3>候補を水匠に出してもらいますか？</h3><p>はじめての端末では、約60MBを読み込みます。Wi-Fiにつないでいるときがおすすめです。一度読み込めば、次からはそのまま使えます。</p>' + opt('y', '水匠を使う', '', 'pri') + opt('n', 'いまはやめる'), function (a) { close(); if (a === 'y') { store.data.settings.suisho = true; store.save(); B.load(); } }); }
+  function askSuisho() { sheet('<h3>候補を水匠に出してもらいますか？</h3><p>はじめての端末では、約60MBを読み込みます。Wi-Fiにつないでいるときがおすすめです。一度読み込めば、次からはそのまま使えます。</p>' + opt('y', '水匠を使う', '', 'pri') + opt('n', 'いまはやめる'), function (a) { close(); if (a !== 'y') return; store.data.settings.suisho = true;
+      if (B.can()) { store.save(); B.load(); return; }
+      if (D.games.indexOf(g) < 0) D.games.unshift(g); store.save(); store.flush();
+      try { sessionStorage.setItem('kifunote-coi', JSON.stringify({ id: g.id, cur: cur })); } catch (e) { return; } location.reload(); }); }
 
   function bar(last) {
     var end = cur.i === part().moves.length;
@@ -337,12 +344,10 @@
   $('bLic').onclick = function () { sheet('<h3>水匠とライセンス</h3><p>手の候補は、将棋AI「水匠5」（評価関数）と「やねうら王」（思考エンジン）が出しています。水匠が使えない画面では、内蔵の簡単なAIに代わります。</p><p>やねうら王はGPLv3です。<a href="https://github.com/mizar/YaneuraOu.wasm">やねうら王 wasm版のソース</a>・<a href="https://github.com/kakugawari/kakugawari.github.io">棋譜ノートのソース</a>・<a href="./YANEURAOU-LICENSE.md">ライセンス文</a></p><p>題字と駒の字は Zen Antique（SIL Open Font License）です。</p>' + opt('x', 'とじる', '', 'pri'), close); };
 
   /* ---------- はじまり ---------- */
+  var keep = D.games.slice(), backTo = function (id) { return keep.find(function (x) { return x.id === id; }); };
   $('build').textContent = document.documentElement.dataset.build || '';
   home();
-  // 水匠に要るしるし (COOP/COEP) は sw.js が付ける。はじめて開いたときだけ、付いた形で 1 回読み直す
-  if ('serviceWorker' in navigator && !window.crossOriginIsolated && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    var again = function () { try { if (g || sessionStorage.getItem('kifunote-coi')) return; sessionStorage.setItem('kifunote-coi', '1'); } catch (e) { return; } location.reload(); };
-    if (navigator.serviceWorker.controller) again(); else navigator.serviceWorker.addEventListener('controllerchange', again);
-  }
+  // 「水匠を使う」で読み直した直後なら、同じ一局の同じ所へもどる
+  try { var rs = JSON.parse(sessionStorage.getItem('kifunote-coi') || 'null'); if (rs && rs.id) { sessionStorage.setItem('kifunote-coi', '1'); var og = backTo(rs.id); if (og) { open(og); cur = rs.cur; draw(); } } } catch (e) { /* もどれなければ一覧のまま */ }
   window.__app = { store: store, game: function () { return g; }, cur: function () { return cur; }, ed: function () { return ED; }, brain: B, kif: kifText };
 })();
