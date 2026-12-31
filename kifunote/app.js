@@ -144,7 +144,7 @@
     cur = { p: +b.dataset.p, i: b.dataset.g ? g.parts[+b.dataset.p].moves.length : +b.dataset.i }; draw(); if (b.dataset.g) gapSheet(cur.p);
   };
 
-  function chips(a) { $('chips').innerHTML = a.map(function (x) { return '<button type="button" class="chip ' + (x[2] || '') + '" data-a="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
+  function chips(a) { $('cap').hidden = !a.some(function (x) { return x[0][0] === 'u'; }) || a.length < 2; $('chips').innerHTML = a.map(function (x) { return '<button type="button" class="chip ' + (x[2] || '') + '" data-a="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
   // 盤の下のひとこと と 札
   function talk(sfen, E, prev, last, pick) {
     var pt = part(), end = cur.i === pt.moves.length, a = $('ask'); candId++;
@@ -175,7 +175,7 @@
       chips(v); if (sel && sel.to === undefined && r[0]) { var c = $('board').querySelector('[data-i="' + idx[K.mTo(K.usiToMove(r[0].u))] + '"]'); if (c) c.classList.add('guess'); }
     }
     if (cand && cand.key === key) return show(cand.list);
-    $('chips').innerHTML = '<span class="wait">' + (B.state === 'loading' ? '水匠を準備しています。先に駒を動かしても大丈夫です' : (B.state === 'on' ? '水匠が' : '') + '指していそうな手をさがしています') + '</span>';
+    $('cap').hidden = true; $('chips').innerHTML = '<span class="wait">' + (B.state === 'loading' ? '水匠を準備しています。先に駒を動かしても大丈夫です' : (B.state === 'on' ? '水匠が' : '') + '指していそうな手をさがしています') + '</span>';
     B.list(sfen, only, 450).then(function (l) { if (!l || id !== candId || !g || ED) return; cand = { key: key, list: l }; show(l); });
   }
   $('chips').onclick = function (e) {
