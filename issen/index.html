@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#c92a1e">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<title>いっせん道中</title>
+<meta name="description" content="いっせん道中は、指で線を引くと侍がその通りに駆け抜け、線の上の墨鬼をまとめて斬るアクションゲーム。盾や槍の向きを見て斬る順番を考え、宿場ごとに技を選んで強くなり、日本橋から京を目指す。夕焼けや雪の東海道を描いた和風の絵柄。一筆書き、ローグライト、剣劇アクション。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="./fonts/yuji-boku.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="st">
+<canvas id="c"></canvas>
+<button id="pz" aria-label="一時停止">Ⅱ</button>
+<div id="title" class="ov on">
+  <h1 class="b">いっせん道中</h1>
+  <div id="df" role="group" aria-label="難しさ"><button>やさしい</button><button>むずかしい</button><button>鬼</button></div>
+  <button id="go" class="big b">はじめる</button>
+  <button id="ct" class="sub" hidden></button>
+  <button id="sd" class="sub">音 あり</button>
+  <p>線を引いて、まとめて斬れ！</p>
+</div>
+<div id="pick" class="ov dim"><h2 class="b">技をえらぶ</h2><p id="pi"></p><div id="cards"></div></div>
+<div id="msg" class="ov dim"><h2 class="b" id="mh"></h2><p id="mp"></p><button id="m1" class="big b"></button><button id="m2" class="sub">タイトルへ</button><small id="ver"></small></div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
