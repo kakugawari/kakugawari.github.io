@@ -1,0 +1,33 @@
+# 見た目の確認だけの、一時的な仕事 (main には入れない)。写真は claude/issen-shots-<番号> に置く
+name: shots
+on:
+  push:
+    branches: [claude/issen-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [check, chromium, webkit]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get install -y fonts-noto-cjk || true
+      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.part == 'webkit' && 'webkit' || 'chromium' }}
+      - if: matrix.part == 'check'
+        run: node tools/browser-check.js issen
+      - if: matrix.part != 'check'
+        run: node shots/shots.js
+      - if: always() && matrix.part != 'check'
+        run: |
+          cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/issen-shots-$PART"
