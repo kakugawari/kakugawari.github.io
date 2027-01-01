@@ -7,7 +7,7 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((
 const angd=(a,b)=>{let d=(b-a)%(2*PI);return d>PI?d-2*PI:d<-PI?d+2*PI:d};
 let seed=77;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 if(!gl){$('go').textContent='この画面では3Dが動きません';$('go').disabled=true}
-/* 計算ずみの島を先に読みはじめておく (island.js) */const isle=gl?Island.load():null;
+/* 計算ずみの島を先に読みはじめておく (island.js) */const isle=gl?(self.Island?Island.load():Promise.resolve(null)):null;
 
 /* ───────── 行列 ───────── */
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
@@ -1295,7 +1295,7 @@ async function makeIsle(tick){
 let up=false,want=false;const goText=()=>/1/.test(store('got')||'')?'つづきから':'冒険にでる';
 async function boot(){const tick=()=>new Promise(r=>setTimeout(r)),go=$('go');go.textContent=goText();await new Promise(r=>{requestAnimationFrame(()=>setTimeout(r));setTimeout(r,80)});/* タイトルを先に見せる */initGL();
  /* 計算ずみの島を待つ。遅いときは (はじめての時の通信) 自分でも計算しはじめ、先にできた方を使う。できる島はどちらも同じ */
- let file=null,ls=null;isle.then(b=>{file=b});const take=()=>{const b=file;file=null;return ls=Island.unpack(b,W,hgt,tmask)};
+ let file=null,ls=null;isle.then(b=>{file=b});const take=()=>{const b=file;file=null;return ls=b&&Island.unpack(b,W,hgt,tmask)};
  await Promise.race([isle,new Promise(r=>setTimeout(r,700))]);if(!take())await makeIsle(async()=>{await tick();return take()});
  G.baked=!!ls;if(ls)TRK.forEach((t,i)=>{t.L=ls[i];flags(t)});
  G.cb=[];for(let j=0;j<CN_;j++)for(let i=0;i<CN_;i++){let a=1e9,b=-1e9;for(let q=0;q<=64;q+=2)for(let s=0;s<=64;s+=2){const h=at(i*64+s,j*64+q);a=min(a,h);b=max(b,h)}G.cb.push([a-3,b+1])}

@@ -83,7 +83,7 @@ sub(HTML,[
 ('<button id="go" disabled>島をつくっています</button>','<button id="go">冒険にでる</button>')])
 sub(CSS,[('#go:disabled{','#go.wait{opacity:.75}#go:disabled{')])
 sub(JS,[
-("if(!gl)$('go').textContent='この画面では3Dが動きません';","if(!gl){$('go').textContent='この画面では3Dが動きません';$('go').disabled=true}\n/* 計算ずみの島を先に読みはじめておく (island.js) */const isle=gl?Island.load():null;"),
+("if(!gl)$('go').textContent='この画面では3Dが動きません';","if(!gl){$('go').textContent='この画面では3Dが動きません';$('go').disabled=true}\n/* 計算ずみの島を先に読みはじめておく (island.js) */const isle=gl?(self.Island?Island.load():Promise.resolve(null)):null;"),
 # すべり道の旗の場所は、中心線の長さだけで決まる
 ("  t.g=[];for(let i=30;i<n-16;i+=27)t.g.push(i);t.g.push(n-10);\n","  flags(t);\n"),
 ("function carve(){","const flags=t=>{const n=t.L.length;t.g=[];for(let i=30;i<n-16;i+=27)t.g.push(i);t.g.push(n-10)};\nfunction carve(){"),
@@ -105,7 +105,7 @@ sub(JS,[
 let up=false,want=false;const goText=()=>/1/.test(store('got')||'')?'つづきから':'冒険にでる';
 async function boot(){const tick=()=>new Promise(r=>setTimeout(r)),go=$('go');go.textContent=goText();await new Promise(r=>{requestAnimationFrame(()=>setTimeout(r));setTimeout(r,80)});/* タイトルを先に見せる */initGL();
  /* 計算ずみの島を待つ。遅いときは (はじめての時の通信) 自分でも計算しはじめ、先にできた方を使う。できる島はどちらも同じ */
- let file=null,ls=null;isle.then(b=>{file=b});const take=()=>{const b=file;file=null;return ls=Island.unpack(b,W,hgt,tmask)};
+ let file=null,ls=null;isle.then(b=>{file=b});const take=()=>{const b=file;file=null;return ls=b&&Island.unpack(b,W,hgt,tmask)};
  await Promise.race([isle,new Promise(r=>setTimeout(r,700))]);if(!take())await makeIsle(async()=>{await tick();return take()});
  G.baked=!!ls;if(ls)TRK.forEach((t,i)=>{t.L=ls[i];flags(t)});
  G.cb=[];for(let j=0;j<CN_;j++)for(let i=0;i<CN_;i++){let a=1e9,b=-1e9;for(let q=0;q<=64;q+=2)for(let s=0;s<=64;s+=2){const h=at(i*64+s,j*64+q);a=min(a,h);b=max(b,h)}G.cb.push([a-3,b+1])}
