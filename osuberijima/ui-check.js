@@ -10,7 +10,7 @@ module.exports = async function (page, t) {
   page.on('pageerror', (e) => errs.push(e.message));
   const T = (f, a) => page.evaluate(f, a);
   const wait = (f, ms) => page.waitForFunction(f, null, { timeout: ms || 15000 }).then(() => true, () => false);
-  const ready = async () => { const r = await wait(() => window.__app && !document.getElementById('go').disabled, 90000); await T(() => { window.__app.still = true; window.__step = (s) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) window.__app.sim(1 / 60); }; }); return r; };
+  const ready = async () => { const r = await wait(() => window.__app && window.__app.up, 90000); await T(() => { window.__app.still = true; window.__step = (s) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) window.__app.sim(1 / 60); }; }); return r; };
   const box = (s) => T((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, s);
   const step = (s) => T((s) => window.__step(s), s);
   const st = () => T(() => window.__app.hero.st);
@@ -18,9 +18,20 @@ module.exports = async function (page, t) {
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, ...p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y, id], i) => ({ x, y, id: id === undefined ? i : id })) });
 
+  // 見張り: 「島をつくっています」で待たせない。ボタンは はじめから押せて、早く押しても、できしだい始まる
+  await page.route('**/island-*.bin', async (r) => { await new Promise((f) => setTimeout(f, 600)); await r.continue().catch(() => {}); });
+  await page.addInitScript(() => { const s = window.__say = []; const f = () => { const g = document.getElementById('go'); if (g && s[s.length - 1] !== g.textContent + g.disabled) s.push(g.textContent + g.disabled); if (s.length < 9) setTimeout(f, 5); }; f(); });
+  await page.reload({ waitUntil: 'load' });
+  const early = await T(() => { const g = document.getElementById('go'), up = window.__app.up; g.click(); return { up, play: window.__app.play }; });
+  t.ok(!early.up && !early.play && await wait(() => window.__app.play && window.__app.stry, 30000), `島の用意より先に押しても、できしだい始まる (${JSON.stringify(early)})`);
+  t.ok((await T(() => window.__say.join())) === '冒険にでるfalse', `タイトルのボタンの字は、開いたときから変わらない (${await T(() => window.__say.join())})`);
+  await T(() => { window.__app.rec.data.app = {}; PWA.flush(); }); await page.unroute('**/island-*.bin'); await page.reload({ waitUntil: 'load' });
+
   // 島ができる
   t.ok(await ready(), `島ができて、はじめられる (${await page.locator('#go').textContent()})`);
   t.ok(await page.locator('#go').textContent() === '冒険にでる', 'はじめての時は「冒険にでる」');
+
+  t.ok(await T(() => window.__app.G.baked), '計算ずみの島 (island-*.bin) を使っている');
 
   // 見張り: ホーム画面から開いたとき下に帯が出ない。上のはしの色が帯の色と同じ
   const root = await T(() => {
