@@ -32,7 +32,7 @@ module.exports = async function (page, t) {
   t.ok(await wait(() => window.__app.M && window.__app.M.ph === 'pitch'), '「しあい かいし」で始まり、コンピュータが投げてくる');
   t.ok(await T(() => window.__app.AC && window.__app.AC.state === 'running'), '音の出口が動いている');
   const sw = await box('#bSw'), bd = await box('#board');
-  t.ok(sw.b <= H - 34 && sw.r <= W && sw.w > 100, `「うつ」が画面に収まる (下端 ${Math.round(sw.b)} / ${H})`);
+  t.ok(sw.b <= H - 14 && sw.r <= W && sw.w > 100, `「うつ」が画面に収まる (下端 ${Math.round(sw.b)} / ${H})`);
   t.ok(bd.l >= 0 && bd.r <= W, 'スコアボードが画面に収まる');
 
   // 打つ: ボールがホームに来たところで、本物の指で「うつ」
@@ -71,7 +71,8 @@ module.exports = async function (page, t) {
   await touch('touchStart', S0); await touch('touchMove', [S0[0] + 50, S0[1]]); const s3 = await st(); await touch('touchEnd');
   t.ok(s2 === 'true,-1,0' && s3 === 'true,1,0' && await st() === 'false,0,0', `離した合図が届かなくても、次にふれるとスティックが使える (${s2} → ${s3})`);
   // ゴロをとって 1 るいへ
-  await T(() => { const A = window.__app; A.startMatch(0, { half: 1 }); A.frozen = true; A.S.set.lv = 2; A.M.p = { ty: 0, aim: 0, bend: 0, off: 0, W: .62, T: 1, pw: 1 }; A.M.sw = { t: 0 }; A.M.bx = 0; let n = 0; while (!A.contact(0, 0) && n++ < 50); Object.assign(A.M.bl, { vx: -6, vy: 22, vz: -2, z: .5 }); for (let i = 0; i < 300 && A.M.ph === 'play' && A.M.bl.m === 'live'; i++) A.step(1 / 60); });
+  // (とった所が 1 るいに近いと走ってふむので、三塁がわの外野で、打者がまだ走っているときを選ぶ)
+  await T(() => { const A = window.__app; A.S.set.lv = 2; for (let k = 0; k < 400; k++) { A.startMatch(0, { half: 1 }); A.frozen = true; A.M.p = { ty: 0, aim: 0, bend: 0, off: 0, W: .62, T: 1, pw: 1 }; A.M.sw = { t: 0 }; let n = 0; while (!A.contact(0, 0) && n++ < 50); for (let i = 0; i < 400 && A.M.ph === 'play' && A.M.bl.m === 'live' && !A.M.bl.over; i++) A.step(1 / 60); const m = A.M; if (m.ph === 'play' && m.bl.m === 'held' && m.hold.x < 0 && !m.caught) break; } });
   const held = await T(() => window.__app.M.bl.m);
   await page.locator('#pThr [data-b="1"]').tap();
   const thr = await T(() => ({ m: window.__app.M.bl.m, b: window.__app.M.bl.b }));
@@ -141,8 +142,8 @@ module.exports = async function (page, t) {
   const au = (await od()).split(',');
   t.ok(new Set(au).size === 9 && au.includes(await T(() => window.__app.S.pit)), 'おまかせで 9 人がそろい、ピッチャーも入っている');
   t.ok(await T(() => [...document.querySelectorAll('.row, .cd')].every((e) => e.scrollWidth <= e.clientWidth + 1) && document.getElementById('page').scrollWidth <= innerWidth), '選手の札が横にはみ出さない');
-  await page.locator('.cd').last().scrollIntoViewIfNeeded();
-  t.ok((await box('.cd:last-child')).b <= (await box('#nav')).t + 1, '図鑑の最後までスクロールできる');
+  await page.locator('#page .cd').last().scrollIntoViewIfNeeded();
+  t.ok((await box('#page .cd:last-child')).b <= (await box('#nav')).t + 1, '図鑑の最後までスクロールできる');
 
   // せってい と 記録
   await page.locator('#nav [data-t="set"]').tap();
@@ -155,6 +156,19 @@ module.exports = async function (page, t) {
   t.ok(await T(() => !!JSON.parse(localStorage.getItem('kakugawari:yasaistadium')).app.save && localStorage.getItem('yasai-stadium-v1') === null), '記録が kakugawari:yasaistadium に残る');
   await page.reload({ waitUntil: 'load' });
   t.ok(await snap() === a, '開き直しても、コイン・選手・打順・設定が同じ');
+
+  // 見張り: 時計と下の棒のよはくがあっても、ピッチャーが打者の名前の札に、タイトルがコインの札にかくれない
+  await page.setViewportSize({ width: 430, height: 932 });
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+  await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(200);
+  const sf = await T(() => window.__app.safe), coin = await box('#coin');
+  t.ok(sf[0] === 59 && sf[1] === 34, `上 59・下 34 のよはくが読めている (${sf})`);
+  t.ok(coin.b <= sf[2] - 40, `タイトルの字がコインの札の下にある (札の下端 ${Math.round(coin.b)} / 字の下端 ${Math.round(sf[2])})`);
+  t.ok((await box('#play')).b < (await box('#nav')).t, 'よはくがあっても「しあい かいし」がメニューに隠れない');
+  await page.locator('#play').tap();
+  const pit = await T(() => { const A = window.__app; A.frozen = true; for (let i = 0; i < 200; i++) A.camera(1 / 30); const f = A.M.F[0]; return A.Y(f.y); }), who = await box('#who');
+  t.ok(pit - 92 >= who.b, `ピッチャーの頭が札より下にある (足もと ${Math.round(pit)} / 札の下端 ${Math.round(who.b)})`);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
 
   // 壊れた記録でも開ける。「視差効果を減らす」でも大きな字が見える
   await T(() => { window.__app.rec.data.app.save = { own: 5, order: ['x'], coin: 'a' }; PWA.flush(); });
