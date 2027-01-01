@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script>
+<meta charset="utf-8">
+<title>やさいスタジアム</title>
+<meta name="description" content="やさいの せんしゅで チームを くんで、うつ・はしる・まもる やきゅうゲーム。しゅうかくガチャで なかまを あつめる">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#8fd0f2">
+<link rel="stylesheet" href="./styles.css"></head><body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+ <div id="board"><div><div class="tm" id="t0"><span></span><b></b></div><div class="tm" id="t1"><span></span><b></b></div></div><svg id="dia" viewBox="0 0 46 40"></svg><div id="bso"></div></div>
+ <div id="who"></div><button id="quit">やめる</button>
+ <div id="big"></div><div id="tip"></div>
+ <div id="stick"><i></i></div>
+ <div class="pad" id="pBat"><button id="bSw">うつ</button></div>
+ <div class="pad" id="pRun"><button id="bGo">すすめ</button><button id="bBk">もどれ</button></div>
+ <div class="pad" id="pPit"><button data-p="0">はやい</button><button data-p="1">おそい</button><button data-p="2">フォーク</button></div>
+ <div class="pad" id="pThr"><button data-b="1">1るい</button><button data-b="2">2るい</button><button data-b="3">3るい</button><button data-b="4">ホーム</button></div>
+</div>
+
+<div id="menu"><div id="coin"></div><div id="page"></div><div id="nav"><button data-t="home">しあい</button><button data-t="team">チーム</button><button data-t="gacha">ガチャ</button><button data-t="set">せってい</button></div></div>
+<div id="ov" hidden><div></div></div>
+
+<script src="./app.js"></script></body></html>
