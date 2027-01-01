@@ -263,7 +263,7 @@ function draw(){const c=cx,k=cam.k;c.setTransform(D,0,0,D,0,0);c.fillStyle='#2d5
  let bd=null;if(M.ph==='pitch'&&M.t>=M.p.W){const s=(M.t-M.p.W)/M.p.T;let z=1.7-s*.9+(M.p.ty===1?Math.sin(s*PI)*1.5:0);if(M.p.ty===2&&s>.7)z-=(s-.7)*2.6;bd=[pbx(),17.2*(1-s),Math.max(0,z)]}else if(M.ph==='play'||(M.ph==='dead'&&b&&M.R.length))bd=b.m==='held'?null:[b.x,b.y,b.z];
  if(bd){const r=Math.max(k*.33,5);L.push([bd[1]-.3,()=>{sh(bd[0],bd[1],r);if(b?.over&&b.z<-6)return;c.beginPath();c.arc(X(bd[0]),Y(bd[1],bd[2]),r*(1+Math.min(1,bd[2]/30)),0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle=OL;c.stroke();if(r>7){c.strokeStyle='#e5402b';c.lineWidth=1.6;c.beginPath();c.arc(X(bd[0])-r,Y(bd[1],bd[2]),r*.8,-.7+TM*0,.7);c.stroke()}}])}
  L.sort((a,b)=>b[0]-a[0]).forEach(l=>l[1]())}
-function camera(dt){A0=sy0();const near=cl((A0-SAT-215)/(17.6*.8),13,34),pl=M&&(M.ph==='play'||(M.ph==='dead'&&M.R.length));let k=near,x=0,y=0;if(pl){k=cl(W/50,7,15);const b=M.bl;x=cl(b.x*.8,-46,46);y=Math.max(0,b.y-(A0-SAT-190)/(k*.8));if(b.over)y=Math.min(y,34)}const e=1-Math.exp(-dt*(pl?6:4));cam.k=lp(cam.k,k,e);cam.x=lp(cam.x,x,e);cam.y=lp(cam.y,y,e)}
+function camera(dt){A0=sy0();const near=cl((A0-SAT-215)/(17.6*.8),13,34),pl=M&&(M.ph==='play'||(M.ph==='dead'&&M.R.length));let k=near,x=0,y=0;if(pl){k=cl(W/50,7,15);const b=M.bl;x=cl(b.x*.8,-46,46);y=Math.max(SAB/(k*.8),b.y-(A0-SAT-190)/(k*.8));if(b.over)y=Math.min(y,34)}const e=1-Math.exp(-dt*(pl?6:4));cam.k=lp(cam.k,k,e);cam.x=lp(cam.x,x,e);cam.y=lp(cam.y,y,e)}
 
 /* ───── そうさ ───── */
 let sid=null,s0=[0,0];const nb2=$('stick').firstElementChild;
