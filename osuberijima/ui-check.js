@@ -3,14 +3,14 @@
  * 根っこの高さと上の色 → はじめる・物語をとばす → スティック・とぶ・ひろげる・のぼる・おすべり・こうげき (本物の指)
  * → 風車の記録 → 地図・とめる・きせかえ・もちもの・ヒントの画面 → ほこら・コース・組手・つり・龍・結末
  * → 裏に回る → 開き直し → やりなおし → 壊れた記録
- * CI は 3D を描くのが遅いので、絵を粗くして (scale)、時計は sim で自分でも進める
+ * CI は 3D を描くのが遅いので、ふだんは時計と絵を止めて (still)、sim で自分で進める。本物の時計で動くことは、さいごに見る
  */
 module.exports = async function (page, t) {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const T = (f, a) => page.evaluate(f, a);
   const wait = (f, ms) => page.waitForFunction(f, null, { timeout: ms || 15000 }).then(() => true, () => false);
-  const ready = async () => { const r = await wait(() => window.__app && !document.getElementById('go').disabled, 90000); await T(() => { window.__app.scale = .2; window.__step = (s) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) window.__app.sim(1 / 60); }; }); return r; };
+  const ready = async () => { const r = await wait(() => window.__app && !document.getElementById('go').disabled, 90000); await T(() => { window.__app.still = true; window.__step = (s) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) window.__app.sim(1 / 60); }; }); return r; };
   const box = (s) => T((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, s);
   const step = (s) => T((s) => window.__step(s), s);
   const st = () => T(() => window.__app.hero.st);
@@ -44,6 +44,9 @@ module.exports = async function (page, t) {
   t.ok(await T(() => window.__app.AC && window.__app.AC.state === 'running'), '音の出口が動いている');
   await page.locator('#ns').tap();
   t.ok(await wait(() => !window.__app.stry && !document.getElementById('nar').classList.contains('on')), '「とばす」で島に立つ');
+  // 見張り: とばした場面の嵐が残って、青空なのに「かみなりだ」と出ない (最初の道案内が消えていた)
+  await step(1);
+  t.ok(/風車がある/.test(await page.locator('#tip').textContent()), `とばしたあと、道案内が出る (${await page.locator('#tip').textContent()})`);
   for (const s of ['#ba', '#bj', '#bs', '#mapb', '#pause']) { const b = await box(s); t.ok(b.l >= 0 && b.r <= W && b.t >= 0 && b.b <= H && b.h >= 44, `${s} が画面に収まり、押せる大きさ (${Math.round(b.w)}x${Math.round(b.h)})`); }
 
   // 歩く (左の指)。歩きながら右の指でとぶ
@@ -193,6 +196,10 @@ module.exports = async function (page, t) {
   t.ok(await page.locator('#go').textContent() === 'つづきから', '開き直すと「つづきから」');
   await page.locator('#go').tap(); await step(.3);
   t.ok(await page.locator('#num').textContent() === '1 / 12' && await T(() => !window.__app.stry) && await page.locator('#snd').textContent() === '音：なし', '風車の数と音の設定がそのまま。物語はくり返さない');
+
+  // 本物の時計で動く (止めずに 4 秒)
+  const live = await T(async () => { const A = window.__app; A.home(); A.hero.inv = 99; A.scale = .3; A.still = false; A.keys.KeyW = 1; const p = [...A.hero.p]; let n = 0; const s = performance.now(); while (performance.now() - s < 4000 || n < 4) { await new Promise(requestAnimationFrame); n++; } A.keys.KeyW = 0; A.still = true; return { n, d: Math.hypot(A.hero.p[0] - p[0], A.hero.p[2] - p[2]) }; });
+  t.ok(live.d > .1, `止めずに動かしても歩く (${live.n} コマで ${live.d.toFixed(1)})`);
 
   // ぜんぶはじめから: 1 回では消えない
   await page.locator('#pause').tap();
