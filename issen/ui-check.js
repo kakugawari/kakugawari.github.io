@@ -123,7 +123,7 @@ module.exports = async function (page, t) {
   await page.locator('#pz').tap(); await page.locator('#m2').tap(); await page.locator('#sd').tap();
   t.ok(await T(() => window.__app.store.get('mute') === true && document.getElementById('sd').textContent === '音 なし'), '音を切れる');
 
-  // 全部の宿場 (裏道中のはじめも) を 3 つの難しさで最後まで。指のかわりに自動で線を引く
+  // 全部の宿場 (裏道中のはじめも) を 3 つの難しさで最後まで。指のかわりに自動で線を引く (盾や槍は、横から後ろへ回りこんで斬る)
   await page.addInitScript(() => { if (sessionStorage.quiet) { window.AudioContext = undefined; window.webkitAudioContext = undefined; } });
   await T(() => { sessionStorage.quiet = '1'; }); await page.reload({ waitUntil: 'load' });
   const all = await T(() => {
@@ -135,7 +135,7 @@ module.exports = async function (page, t) {
         A.hp = 99; A.step(1 / 60); waves = Math.max(waves, A.wave); if (n % 97 === 0) A.draw();
         if (!isFinite(A.P.x + A.P.y) || A.es.some((e) => !isFinite(e.x + e.y))) bad++;
         const L = A.es.filter((e) => e.sp0 <= 0);
-        if (!A.ph && L.length && A.ink > 320) { ev('pointerdown', A.P.x, A.P.y); for (let k = 0; k < 7; k++) { const e = L[R() * L.length | 0], a = R() * 7; ev('pointermove', e.x, e.y); ev('pointermove', e.x + Math.cos(a) * (e.r + 40), e.y + Math.sin(a) * (e.r + 40)); } A.draw(); ev('pointerup', 0, 0); }
+        if (!A.ph && L.length && A.ink > 320) { ev('pointerdown', A.P.x, A.P.y); for (let k = 0; k < 7; k++) { const e = L[R() * L.length | 0], F = (e.boss ? e.ga : e.f) + (e.k === 'D' ? Math.PI / 2 : 0), d = e.r + 34, sd = R() < .5 ? 1 : -1; for (const [u, v] of [[0, sd], [-1, sd * .3], [1, 0]]) ev('pointermove', e.x + (Math.cos(F) * u - Math.sin(F) * v) * d, e.y + (Math.sin(F) * u + Math.cos(F) * v) * d); } A.draw(); ev('pointerup', 0, 0); }
       }
       out.push({ df, s, mode: A.mode, bad, sec: Math.round(n / 60), w: waves });
     }
@@ -151,6 +151,7 @@ module.exports = async function (page, t) {
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(200);
   const sf = await T(() => window.__app.geo), top = await box('#title h1'), low = await box('#title p');
   t.ok(top.t >= 59 && low.b <= 932 - 34, `タイトルの字とボタンが、よはくに入らない (${Math.round(top.t)} 〜 ${Math.round(low.b)})`);
+  t.ok(top.t >= (sf.TOP - 58) * sf.S, `題字が富士の白い雪に重ならない (${Math.round(top.t)} / ${Math.round((sf.TOP - 58) * sf.S)})`);
   t.ok((29 - 11 + sf.UP) * sf.S >= 59 && (sf.H - 4 - sf.DN) * sf.S <= 932 - 33.9, `体力の玉と墨の棒が、よはくに入らない (${Math.round((18 + sf.UP) * sf.S)} 〜 ${Math.round((sf.H - 4 - sf.DN) * sf.S)})`);
   await page.locator('#go').tap();
   t.ok((await box('#pz')).t >= 59, '一時停止のボタンが、よはくに入らない');
