@@ -7,7 +7,7 @@ port.py — アーティファクト「おすべり島」を取り込み直し�
   node osuberijima/island.test.js --write                                (計算ずみの島を作り直す。形が同じなら同じ物ができる)
   npm test && node tools/browser-check.js osuberijima
 
-アーティファクトの HTML そのものに「2. 開くたびに島を計算しない」だけを当てた物を作る (アーティファクトは書きかえない):
+アーティファクトの HTML そのものに2 と 3 の直しだけを当てた物を作る (アーティファクトは書きかえない):
 
   python3 osuberijima/.tools/port.py --artifact <アーティファクトの HTML> <書き出す HTML>
 
@@ -126,6 +126,28 @@ i=s.index("/* タイトルのボタンは はじめから押せる"); j=s.index(
 head,make,tail=s[i:j],s[j:k],s[k+8:]
 s=s[:i]+"/* 島を計算で作る。ふだんは通らない: island.js の計算ずみの島が読めなかったときと、それを作るとき */\nasync function makeIsle(tick){\n"+make+head+" terrTex();"+tail
 OUT[p]=s
+
+# ───── 3. 開き直しても、いた場所から始める ─────
+sub(JS,[
+("$('go').onclick=()=>{","""/* いた場所: 安全に立っていた地面を 半びょうごとに覚え、3 びょうごとと、裏に回る・閉じるときに残す (中身は [x,y,z,向き,時刻])。
+   空中・水の中・崖・たたかい・ほこら・コース・組手・龍の背・物語の間は覚えない = その前に立っていた所へ戻る */
+let posA=null,posT=0,posS=0;
+function markPos(){if(!play||stry||cine||trans||room||run||kt||rd||fi||hero.dead||hero.st!=='ground'||fightT>0)return;const p=hero.p,[h,c]=floorAt(p[0],p[2],p[1]+.3);if(p[1]<-.3||abs(p[1]-h)>.6||!c&&ny(grad(p[0],p[2]))<.72)return;posA=[...p,hero.yaw,D.h].map(v=>+v.toFixed(3))}
+function posStep(dt){if((posT+=dt)<.5)return;posS+=posT;posT=0;markPos();if(posS>=3){posS=0;keepPos()}}
+const keepPos=()=>{if(posA&&!stry){const v=JSON.stringify(posA);if(v!==store('pos'))store('pos',v)}};
+const savePos=()=>{if(!play)return;markPos();keepPos();rec.flush()};
+/* 残した場所へ。無い・おかしいときは何もしない (はじまりの丘のまま) */
+function backPos(){const q=js('pos',null);if(!Array.isArray(q)||q.length!==5||!q.every(Number.isFinite)||hypot(q[0],q[2])>745)return;const[x,y,z,yaw,t]=q,h=floorAt(x,z,y+.3)[0];if(h<-.3)return;putHero(x,h,z,yaw);D.h=clamp(t,0,23.99);posA=q}
+addEventListener('pagehide',savePos);
+$('go').onclick=()=>{"""),
+("home();$('title').classList.add('hide');","home();if(store('st'))backPos();$('title').classList.add('hide');"),
+("if(play&&!dress&&!ck)weatherStep(dt);","if(play)posStep(dt);if(play&&!dress&&!ck)weatherStep(dt);"),
+("document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){","document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){savePos();"),
+("e.preventDefault();location.reload()","e.preventDefault();savePos();location.reload()"),
+("store('got','');store('camp','');","store('got','');store('camp','');store('pos','');posA=null;"),
+("const goText=()=>/1/.test(store('got')||'')?","const goText=()=>/1/.test(store('got')||'')||store('pos')?"),
+])
+if ART: OUT[JS]=rep(OUT[JS],"keepPos();rec.flush()","keepPos()")
 
 if ART: OUT={ART[1]:OUT[JS]}
 for p,s in OUT.items(): open(p,'w',encoding='utf8').write(s)

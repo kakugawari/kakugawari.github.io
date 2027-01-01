@@ -21,8 +21,9 @@ module.exports = async function (page, t) {
   // 見張り: 「島をつくっています」で待たせない。ボタンは はじめから押せて、早く押しても、できしだい始まる
   await page.route('**/island-*.bin', async (r) => { await new Promise((f) => setTimeout(f, 600)); await r.continue().catch(() => {}); });
   await page.addInitScript(() => { const s = window.__say = []; const f = () => { const g = document.getElementById('go'); if (g && s[s.length - 1] !== g.textContent + g.disabled) s.push(g.textContent + g.disabled); if (s.length < 9) setTimeout(f, 5); }; f(); });
-  await page.reload({ waitUntil: 'load' });
-  const early = await T(() => { const g = document.getElementById('go'), up = window.__app.up; g.click(); return { up, play: window.__app.play }; });
+  await page.addInitScript(() => { if (!sessionStorage.early) return; delete sessionStorage.early; /* 読みこみ終わった瞬間 = 島の用意が始まる前に押す */ addEventListener('DOMContentLoaded', () => { const A = window.__app, up = A.up; document.getElementById('go').click(); window.__early = { up, play: A.play }; }); });
+  await T(() => { sessionStorage.early = 1; }); await page.reload({ waitUntil: 'load' });
+  const early = await T(() => window.__early);
   t.ok(!early.up && !early.play && await wait(() => window.__app.play && window.__app.stry, 30000), `島の用意より先に押しても、できしだい始まる (${JSON.stringify(early)})`);
   t.ok((await T(() => window.__say.join())) === '冒険にでるfalse', `タイトルのボタンの字は、開いたときから変わらない (${await T(() => window.__say.join())})`);
   await T(() => { window.__app.rec.data.app = {}; PWA.flush(); }); await page.unroute('**/island-*.bin'); await page.reload({ waitUntil: 'load' });
@@ -207,6 +208,26 @@ module.exports = async function (page, t) {
   await page.locator('#go').tap(); await step(.3);
   t.ok(await page.locator('#num').textContent() === '1 / 12' && await T(() => !window.__app.stry) && await page.locator('#snd').textContent() === '音：なし', '風車の数と音の設定がそのまま。物語はくり返さない');
 
+  // 見張り: 開き直すと、いた場所から始まる (はじまりの丘に戻っていた)
+  const where = () => T(() => { const A = window.__app; return [...A.hero.p, A.hero.yaw, A.D.h].map((v) => +v.toFixed(2)); });
+  const close = (x, z, f) => T(async ([x, z, f]) => {
+    const A = window.__app, still = () => window.__step(1.2); A.home(); A.hero.inv = 999; A.hero.p = [x, A.H(x, z), z]; A.hero.yaw = 2; A.hero.v = [0, 0, 0]; A.D.h = 19; still();
+    const p = [...A.hero.p]; if (f) new Function('A', f)(A); window.dispatchEvent(new Event('pagehide')); return p;
+  }, [x, z, f]);
+  const again = async () => { await page.reload({ waitUntil: 'load' }); await ready(); const g = await page.locator('#go').textContent(); await page.locator('#go').tap(); await wait(() => window.__app.play); return [g, ...await where()]; };
+  const near = (a, b) => Math.hypot(a[1] - b[0], a[2] - b[1], a[3] - b[2]) < 1;
+  const VL = await T(() => window.__app.VIL), px = VL[0] + 3, pz = VL[1] + 26;
+  for (const [n, f] of [['立っていた所', ''], ['飛んでいる途中', "A.hero.p[1]+=40;A.hero.p[0]+=30;A.setSt('glide');window.__step(.3)"], ['たたかいの最中', "const e=A.foes.find(e=>!e.gone&&e.k==='red');A.hero.p=[e.x+2,A.H(e.x+2,e.z),e.z];for(let i=0;i<14&&A.fight.fightT<=0;i++)A.sim(1/60);if(A.fight.fightT<=0)throw new Error('たたかいにならない')"], ['海の中', "A.hero.p=[0,-.6,700];A.setSt('swim');window.__step(1)"], ['崖の途中', "A.hero.p[0]+=9;A.setSt('climb')"], ['ほこらの中', 'A.enterRoom(0);window.__step(2)'], ['コースの途中', 'A.startRun(0);window.__step(2)'], ['組手の途中', 'A.startKt();window.__step(2)'], ['龍の背', 'A.win=true;A.callDragon();window.__step(3)']]) {
+    const p = await close(px, pz, f), q = await again();
+    t.ok(near(q, p) && q[0] === 'つづきから' && Math.abs(q[5] - 19) < .2 && await st() === 'ground' && await T(() => !window.__app.room && !window.__app.run && !window.__app.kt), `開き直し (${n}) → その前に立っていた所から (${p.map((v) => v.toFixed(1))} → ${q})`);
+  }
+  await step(1); t.ok(await page.locator('#num').textContent() === '1 / 12', '場所を戻しても、進みぐあいはそのまま');
+  // 場所の記録が無い今までの記録・おかしい記録 → 丘から。ほかの記録は残る
+  for (const v of ['', '{x', '[9999,0,0,0,9]']) {
+    await T((v) => { const A = window.__app; A.home(); window.__step(.2); const a = A.rec.data.app; if (v) a.pos = v; else delete a.pos; PWA.flush(); Storage.prototype.setItem = () => {}; /* 閉じるときに書き直させない */ }, v);
+    const q = await again(); t.ok(Math.hypot(q[1], q[3] - 212) < 1 && q[0] === 'つづきから' && await page.locator('#num').textContent() === '1 / 12', `場所の記録が「${v || '無い'}」なら丘から。風車はそのまま (${q})`);
+  }
+
   // 本物の時計で動く (止めずに 4 秒)
   const live = await T(async () => { const A = window.__app; A.home(); A.hero.inv = 99; A.scale = .3; A.still = false; A.keys.KeyW = 1; const p = [...A.hero.p]; let n = 0; const s = performance.now(); while (performance.now() - s < 4000 || n < 4) { await new Promise(requestAnimationFrame); n++; } A.keys.KeyW = 0; A.still = true; return { n, d: Math.hypot(A.hero.p[0] - p[0], A.hero.p[2] - p[2]) }; });
   t.ok(live.d > .1, `止めずに動かしても歩く (${live.n} コマで ${live.d.toFixed(1)})`);
@@ -216,10 +237,10 @@ module.exports = async function (page, t) {
   const rs = page.locator('#reset'); await rs.scrollIntoViewIfNeeded(); await rs.tap();
   t.ok(await page.locator('#num').textContent() === '1 / 12', '「ぜんぶはじめから」は 1 回では消えない');
   await rs.tap();
-  t.ok(await page.locator('#num').textContent() === '0 / 12' && await T(() => !window.__app.rec.data.app.got), 'もう 1 回で、はじめに戻る');
+  t.ok(await page.locator('#num').textContent() === '0 / 12' && await T(() => !window.__app.rec.data.app.got && !window.__app.rec.data.app.pos), 'もう 1 回で、はじめに戻る。場所の記録も消える');
 
   // 壊れた記録でも開ける
-  await T(() => { const a = window.__app.rec.data.app; for (const k of ['got', 'camp', 'hok', 'map', 'hot', 'bag', 'kumi', 'dress', 'vil', 'race', 'ring', 'gh0']) a[k] = '{x'; PWA.flush(); });
+  await T(() => { const a = window.__app.rec.data.app; for (const k of ['got', 'camp', 'hok', 'map', 'hot', 'bag', 'pos', 'kumi', 'dress', 'vil', 'race', 'ring', 'gh0']) a[k] = '{x'; PWA.flush(); });
   await page.reload({ waitUntil: 'load' });
   t.ok(await ready() && await T(() => window.__app.KAZA.every((k) => !k.got)), '記録が壊れていても開ける');
   t.ok(errs.length === 0, `遊んでいるあいだにエラーが出ない (${errs.join(' / ') || 'なし'})`);
