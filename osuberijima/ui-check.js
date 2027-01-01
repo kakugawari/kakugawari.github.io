@@ -1,0 +1,210 @@
+/*
+ * おすべり島 の操作の確認。node tools/browser-check.js osuberijima で流れる。
+ * 根っこの高さと上の色 → はじめる・物語をとばす → スティック・とぶ・ひろげる・のぼる・おすべり・こうげき (本物の指)
+ * → 風車の記録 → 地図・とめる・きせかえ・もちもの・ヒントの画面 → ほこら・コース・組手・つり・龍・結末
+ * → 裏に回る → 開き直し → やりなおし → 壊れた記録
+ * CI は 3D を描くのが遅いので、絵を粗くして (scale)、時計は sim で自分でも進める
+ */
+module.exports = async function (page, t) {
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  const T = (f, a) => page.evaluate(f, a);
+  const wait = (f, ms) => page.waitForFunction(f, null, { timeout: ms || 15000 }).then(() => true, () => false);
+  const ready = async () => { const r = await wait(() => window.__app && !document.getElementById('go').disabled, 90000); await T(() => { window.__app.scale = .2; window.__step = (s) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) window.__app.sim(1 / 60); }; }); return r; };
+  const box = (s) => T((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, s);
+  const step = (s) => T((s) => window.__step(s), s);
+  const st = () => T(() => window.__app.hero.st);
+  const H = await T(() => innerHeight), W = await T(() => innerWidth);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, ...p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y, id], i) => ({ x, y, id: id === undefined ? i : id })) });
+
+  // 島ができる
+  t.ok(await ready(), `島ができて、はじめられる (${await page.locator('#go').textContent()})`);
+  t.ok(await page.locator('#go').textContent() === '冒険にでる', 'はじめての時は「冒険にでる」');
+
+  // 見張り: ホーム画面から開いたとき下に帯が出ない。上のはしの色が帯の色と同じ
+  const root = await T(() => {
+    const cs = (s) => getComputedStyle(document.querySelector(s)), q = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [cs(s).position, r.top, r.bottom].join(); };
+    return { html: document.documentElement.getBoundingClientRect().height, pos: cs('html').position + cs('body').position, c: q('#c'), title: q('#title'), size: window.__app.sizeOf().join(), fixed: [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed').length };
+  });
+  t.ok(root.html >= H && root.pos === 'relativerelative', `根っこが画面の高さまである (${root.html} / ${H})`);
+  t.ok(root.c === `absolute,0,${H}` && root.title === root.c && root.size === `${W},${H}` && root.fixed === 0, `島の絵もタイトルも、画面の上から下まである (${root.c} / ${root.size})`);
+  const top = await T(() => {
+    const A = window.__app, c = document.getElementById('c'), k = document.createElement('canvas'); k.width = k.height = 1; const x = k.getContext('2d');
+    A.render(0); x.drawImage(c, c.width / 2, 2, 1, 1, 0, 0, 1, 1); const p = [...x.getImageData(0, 0, 1, 1).data];
+    // タイトルの上にかけてある うす紫 (#2a2149 の 44%) を重ねた色
+    const m = [42, 33, 73].map((v, i) => Math.round(p[i] * (1 - 112 / 255) + v * 112 / 255)), h = document.querySelector('meta[name="theme-color"]').content, q = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    return { m, q, d: Math.max(...m.map((v, i) => Math.abs(v - q[i]))) };
+  });
+  t.ok(top.d <= 12, `上のはしの色が、帯の色 (theme-color) とそろう (${top.m} / ${top.q})`);
+
+  // はじめる → 物語 → とばす
+  await page.locator('#go').tap();
+  t.ok(await wait(() => window.__app.play && window.__app.stry), '「冒険にでる」で物語が始まる');
+  t.ok(await T(() => window.__app.AC && window.__app.AC.state === 'running'), '音の出口が動いている');
+  await page.locator('#ns').tap();
+  t.ok(await wait(() => !window.__app.stry && !document.getElementById('nar').classList.contains('on')), '「とばす」で島に立つ');
+  for (const s of ['#ba', '#bj', '#bs', '#mapb', '#pause']) { const b = await box(s); t.ok(b.l >= 0 && b.r <= W && b.t >= 0 && b.b <= H && b.h >= 44, `${s} が画面に収まり、押せる大きさ (${Math.round(b.w)}x${Math.round(b.h)})`); }
+
+  // 歩く (左の指)。歩きながら右の指でとぶ
+  const at = () => T(() => window.__app.hero.p.map((v) => +v.toFixed(2)));
+  await T(() => window.__app.home());
+  const S = [95, H - 190], p0 = await at();
+  await touch('touchStart', S); await touch('touchMove', [S[0], S[1] - 70]);
+  await step(.8);
+  const p1 = await at();
+  t.ok(Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) > 2, `左の指を上へ動かすと歩く (${Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(1)})`);
+  const bj = await box('#bj');
+  await touch('touchStart', [S[0], S[1] - 70, 0], [bj.x, bj.y, 1]); await step(.1);
+  const s1 = await st();
+  await touch('touchEnd', [S[0], S[1] - 70, 0]);
+  t.ok(s1 === 'air' && await T(() => !!window.__app.sp), `歩きながら、もう片方の指で とべる (${s1})`);
+  await touch('touchEnd');
+  t.ok(await T(() => !window.__app.sp), '指を離すとスティックが戻る');
+  // 見張り: 離した合図が届かなくても、次にふれたとき直る
+  await T(() => { window.__eat = (e) => e.stopImmediatePropagation(); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, window.__eat, true); });
+  await touch('touchStart', S); await touch('touchMove', [S[0] - 50, S[1]]); await touch('touchEnd');
+  const stuck = await T(() => !!window.__app.sp);
+  await T(() => { for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) removeEventListener(n, window.__eat, true); });
+  await touch('touchStart', S); await touch('touchMove', [S[0] + 50, S[1]]); const vx = await T(() => window.__app.sp && window.__app.sp.vx); await touch('touchEnd');
+  t.ok(stuck && vx > .5 && await T(() => !window.__app.sp), `離した合図が届かなくても、次にふれるとスティックが使える (${vx})`);
+  // 見まわす
+  const y0 = await T(() => window.__app.cam.yaw);
+  await touch('touchStart', [W - 90, 400]); await touch('touchMove', [W - 190, 400]); await touch('touchEnd');
+  t.ok(Math.abs(await T(() => window.__app.cam.yaw) - y0) > .3, '右がわを指でなぞると見まわせる');
+
+  // とぶ → ひろげる (高い所から) → 地面
+  await T(() => { const A = window.__app; A.home(); A.hero.p[1] += 60; A.setSt('air'); A.hero.v = [0, 0, 0]; A.sim(1 / 60); });
+  await page.locator('#bj').tap(); await step(.3);
+  t.ok(await st() === 'glide', `空中で「ひろげる」と、ふろしきで飛ぶ (${await st()})`);
+  const fall = await T(() => { const A = window.__app, y = A.hero.p[1]; window.__step(1); return y - A.hero.p[1]; });
+  t.ok(fall < 6, `ふろしきで、ゆっくりおりる (1 びょうで ${fall.toFixed(1)})`);
+  await page.locator('#bj').tap();
+  await T(() => { const A = window.__app; A.hero.p[1] = Math.min(A.hero.p[1], A.H(A.hero.p[0], A.hero.p[2]) + 3); window.__step(3); });
+  t.ok(['ground', 'swim'].includes(await st()), `地面におりる (${await st()})`);
+
+  // のぼる: 急な崖に向かって歩く
+  const climb = await T(() => {
+    const A = window.__app; let out = '';
+    for (let x = -300; x < 300; x += 3) for (let z = -300; z < 300; z += 3) {
+      const g = A.grad(x, z), l = Math.hypot(g[0], g[1]), h = A.H(x, z); if (l < 2.4 || h < 12) continue;
+      A.home(); const a = Math.atan2(-g[0], -g[1]); A.hero.p = [x, h, z]; A.hero.yaw = A.cam.yaw = a; A.setSt('ground'); A.keys.KeyW = 1; const y = h; for (let i = 0; i < 30; i++) { A.sim(1 / 60); if (A.hero.st === 'climb') { for (let j = 0; j < 30; j++) A.sim(1 / 60); A.keys.KeyW = 0; out = A.hero.st + ',' + (A.hero.p[1] - y > .5); return out; } } A.keys.KeyW = 0;
+    }
+    return out;
+  });
+  t.ok(/,true$/.test(climb), `崖に向かって歩くと、よじのぼる (${climb})`);
+  // おすべり
+  await T(() => window.__app.home()); await page.locator('#bs').tap(); await step(.1);
+  t.ok(await st() === 'slide', `「おすべり」で すべる (${await st()})`);
+  await step(4);
+
+  // こうげき: こおにの前に立って、赤いボタンで
+  const foe = await T(() => { const A = window.__app, e = A.foes.find((e) => e.k === 'red' && !e.gone); A.home(); A.hero.p = [e.x + 1.6, A.H(e.x + 1.6, e.z), e.z]; A.hero.yaw = Math.PI / 2; A.hero.inv = 99; A.hero.v = [0, 0, 0]; A.setSt('ground'); window.__foe = e; window.__step(.1); return e.hp; });
+  let hp = foe; for (let i = 0; i < 12 && hp > 0; i++) { await page.locator('#ba').tap(); await step(.35); hp = await T(() => window.__foe.hp); }
+  t.ok(hp < foe, `赤いボタンで鬼に当たる (体力 ${foe} → ${hp})`);
+
+  // 風車 → 記録
+  await T(() => { const A = window.__app, k = A.KAZA[0]; A.home(); A.hero.p = [k.p[0] + 1, k.p[1] + .1, k.p[2]]; A.hero.inv = 9; A.setSt('ground'); window.__step(6); });
+  t.ok(await page.locator('#num').textContent() === '1 / 12', `風車にふれると数が増える (${await page.locator('#num').textContent()})`);
+
+  // 地図
+  await T(() => { window.__app.home(); window.__step(.2); });
+  await page.locator('#mapb').tap();
+  t.ok(await page.locator('#map').isVisible(), '地図が開く');
+  const mp = await box('#mp'); t.ok(mp.b <= H && mp.r <= W, '地図の下の札が画面に収まる');
+  await page.touchscreen.tap(W / 2 + 60, H / 2);
+  t.ok((await page.locator('#mt').textContent()).length > 0, '地図をタップすると説明が出る');
+  await page.locator('#mx').tap();
+  t.ok(!await page.locator('#map').isVisible() && await T(() => !window.__app.paused), '「とじる」で島に戻る');
+
+  // とめる → 中の画面。時計と下の棒のよはく (上 59・下 34) でも収まる
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+  const inSafe = (b) => b.t >= 59 && b.b <= H && b.l >= 0 && b.r <= W;
+  t.ok((await box('#pause')).t >= 59 && (await box('#cnt')).t >= 59, '上のボタンと風車の数が、時計の下にある');
+  await page.locator('#pause').tap();
+  let m = await box('#menu > div');
+  t.ok(inSafe(m) && m.b <= H - 34, `「とめる」の板が収まる (${Math.round(m.t)}〜${Math.round(m.b)} / ${H})`);
+  t.ok(/^版 \S+/.test(await page.locator('#ver').textContent()), `いちばん下に版の番号 (${await page.locator('#ver').textContent()})`);
+  await page.locator('#menu summary').tap();
+  m = await box('#menu > div');
+  t.ok(inSafe(m) && m.b <= H - 34 && await T(() => { const e = document.querySelector('#menu > div'); e.scrollTop = 1e5; return e.scrollTop > 100 && e.scrollWidth <= e.clientWidth; }), '「あそびかた」を開いても収まり、最後まで送れる');
+  await T(() => { document.querySelector('#menu > div').scrollTop = 0; });
+  await page.locator('#menu summary').tap();
+  await page.locator('#snd').tap();
+  t.ok(await page.locator('#snd').textContent() === '音：なし', '音を消せる');
+  await page.locator('#clo').tap();
+  t.ok(await page.locator('#dr').isVisible() && inSafe(await box('#dp')) && (await box('#dx')).b <= H - 34, 'きせかえが開いて収まる');
+  for (let i = 0; i < 4; i++) { await page.locator('#dt button').nth(i).tap(); await page.locator('#dl button').first().tap(); }
+  t.ok(inSafe(await box('#dp')), 'きせかえのどの棚も収まる');
+  await page.locator('#dx').tap();
+  await page.locator('#pause').tap(); await page.locator('#bag').tap();
+  t.ok(await page.locator('#ck').isVisible() && inSafe(await box('#cp')), 'もちもの・りょうり帳が開いて収まる');
+  for (let i = 0; i < 3; i++) await page.locator('#ct button').nth(i).tap();
+  await page.locator('#cx').tap();
+  await page.locator('#pause').tap(); await page.locator('#hnt').tap();
+  const ad = await box('#adv > div');
+  t.ok(await page.locator('#adv').isVisible() && inSafe(ad) && ad.b <= H - 34, `「つよくなる ヒント」が開いて収まる (${Math.round(ad.t)}〜${Math.round(ad.b)})`);
+  await page.locator('#ax').tap();
+  t.ok(await T(() => !window.__app.paused), 'とじると遊べる');
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+
+  // ほこら 9 つと天空、コース、組手、つり、龍、結末: エラーなく動く
+  const rooms = await T(() => {
+    const A = window.__app, out = [];
+    for (const k of [...A.HOKO.map((_, i) => i), 99]) { A.home(); A.enterRoom(k); window.__step(1.5); const ok = !!A.room && isFinite(A.hero.p[0] + A.hero.p[1] + A.hero.p[2]); A.render(0); A.leaveRoom(); window.__step(1.5); out.push(ok && !A.room); A.hero.inv = 9; A.hero.dead = 0; }
+    return out;
+  });
+  t.ok(rooms.length === 10 && rooms.every(Boolean), `ほこら 9 つと天空に入って出られる (${rooms.filter(Boolean).length} / 10)`);
+  const more = await T(() => {
+    const A = window.__app, o = {};
+    for (const c of [0, 1, 2]) { A.home(); A.startRun(c); window.__step(6); o['run' + c] = !!A.run && A.run.t > 0; A.stopRun(); }
+    A.home(); A.startKt(); A.hero.inv = 99; window.__step(8); o.kt = !!A.kt && A.foes.some((e) => e.kt); A.home();
+    let w = null; for (let x = -400; x < 400 && !w; x += 4) for (let z = -400; z < 400 && !w; z += 4) { const h = A.H(x, z); if (h < .3 || h > 3) continue; w = A.waterAt([x, h, z]); if (w) { A.hero.p = [x, h, z]; A.hero.v = [0, 0, 0]; A.setSt('ground'); } }
+    if (w) { A.startFish(w); window.__step(2); } o.fish = !!w && !!A.fi; A.home();
+    A.bag.n[0] = 2; A.openCook(A.NABE[0]); A.ck.sel = [0]; A.doCook(); window.__step(3); o.cook = A.bag.n[0] === 1; window.__step(4); o.cooked = !A.ck;
+    A.home(); A.win = true; A.callDragon(); window.__step(4); o.ride = A.hero.st === 'ride'; A.render(0); A.home(); A.win = false;
+    A.story(A.ENDING, () => A.story(A.ENDING2, () => { o.end = true; A.home(); })); window.__step(120);
+    return o;
+  });
+  t.ok(more.run0 && more.run1 && more.run2, 'おすべりコース 3 つが始まる');
+  t.ok(more.kt, '百人組手が始まり、鬼が出る');
+  t.ok(more.fish, '水べで つりができる');
+  t.ok(more.cook && more.cooked, 'なべで料理ができる');
+  t.ok(more.ride, '風の龍に乗れる');
+  t.ok(more.end, '結末の物語が最後まで進む');
+
+  // 裏に回る: 遊んでいれば止まる。地図を開いていても音が止まり、戻ると鳴る
+  const hide = (v) => T((v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+  await T(() => { window.__app.home(); window.__app.hero.inv = 99; window.__step(.2); });
+  await hide(true);
+  t.ok(await T(() => window.__app.paused) && await page.locator('#menu').isVisible() && await wait(() => window.__app.AC.state === 'suspended', 4000), '裏に回ると「とめる」になり、音も止まる');
+  await hide(false); await page.locator('#res').tap();
+  t.ok(await wait(() => window.__app.AC.state === 'running', 4000), '「つづける」で音も戻る');
+  await page.locator('#mapb').tap(); await hide(true);
+  const q1 = await wait(() => window.__app.AC.state === 'suspended', 4000); await hide(false);
+  t.ok(q1 && await wait(() => window.__app.AC.state === 'running', 4000), '地図を見ている間に裏に回っても、音が止まって、戻ると鳴る');
+  await page.locator('#mx').tap();
+
+  // 開き直し
+  await T(() => PWA.flush());
+  const saved = await T(() => JSON.parse(localStorage.getItem('kakugawari:osuberijima')).app);
+  t.ok(saved.got === '100000000000' && saved.mute === '1' && !(await T(() => Object.keys(localStorage).some((k) => k.startsWith('osuberi-fudoki')))), `記録が kakugawari:osuberijima に残る (${saved.got})`);
+  await page.reload({ waitUntil: 'load' }); await ready();
+  t.ok(await page.locator('#go').textContent() === 'つづきから', '開き直すと「つづきから」');
+  await page.locator('#go').tap(); await step(.3);
+  t.ok(await page.locator('#num').textContent() === '1 / 12' && await T(() => !window.__app.stry) && await page.locator('#snd').textContent() === '音：なし', '風車の数と音の設定がそのまま。物語はくり返さない');
+
+  // ぜんぶはじめから: 1 回では消えない
+  await page.locator('#pause').tap();
+  const rs = page.locator('#reset'); await rs.scrollIntoViewIfNeeded(); await rs.tap();
+  t.ok(await page.locator('#num').textContent() === '1 / 12', '「ぜんぶはじめから」は 1 回では消えない');
+  await rs.tap();
+  t.ok(await page.locator('#num').textContent() === '0 / 12' && await T(() => !window.__app.rec.data.app.got), 'もう 1 回で、はじめに戻る');
+
+  // 壊れた記録でも開ける
+  await T(() => { const a = window.__app.rec.data.app; for (const k of ['got', 'camp', 'hok', 'map', 'hot', 'bag', 'kumi', 'dress', 'vil', 'race', 'ring', 'gh0']) a[k] = '{x'; PWA.flush(); });
+  await page.reload({ waitUntil: 'load' });
+  t.ok(await ready() && await T(() => window.__app.KAZA.every((k) => !k.got)), '記録が壊れていても開ける');
+  t.ok(errs.length === 0, `遊んでいるあいだにエラーが出ない (${errs.join(' / ') || 'なし'})`);
+  await T(() => { window.__app.rec.data.app = {}; PWA.flush(); });
+};
