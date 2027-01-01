@@ -168,6 +168,8 @@ module.exports = async function (page, t) {
   await page.locator('#play').tap();
   const pit = await T(() => { const A = window.__app; A.frozen = true; for (let i = 0; i < 200; i++) A.camera(1 / 30); const f = A.M.F[0]; return A.Y(f.y); }), who = await box('#who');
   t.ok(pit - 92 >= who.b, `ピッチャーの頭が札より下にある (足もと ${Math.round(pit)} / 札の下端 ${Math.round(who.b)})`);
+  const cf = await T(() => { const A = window.__app; A.startMatch(0, { half: 1 }); A.frozen = true; A.M.p = { ty: 0, aim: 0, bend: 0, off: 0, W: .62, T: 1, pw: 1 }; A.M.sw = { t: 0 }; let n = 0; while (!A.contact(0, 0) && n++ < 50); for (let i = 0; i < 200; i++) A.camera(1 / 30); return A.Y(60); }), tip = await box('#tip');
+  t.ok(cf - 44 >= who.b && cf > tip.b, `まもりで、センターの選手が札や説明の字にかくれない (足もと ${Math.round(cf)} / 札 ${Math.round(who.b)} / 字 ${Math.round(tip.b)})`);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
 
   // 壊れた記録でも開ける。「視差効果を減らす」でも大きな字が見える
