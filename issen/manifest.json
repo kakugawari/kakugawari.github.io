@@ -1,0 +1,24 @@
+{
+  "name": "いっせん道中",
+  "short_name": "いっせん道中",
+  "description": "指で線を引くと侍が駆け抜け、線の上の墨鬼をまとめて斬る。技を選んで強くなり、日本橋から京をめざすアクションゲーム",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#c92a1e",
+  "theme_color": "#c92a1e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
