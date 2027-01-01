@@ -59,9 +59,8 @@ module.exports = async function (page, t) {
   t.ok(Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) > 2, `左の指を上へ動かすと歩く (${Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(1)})`);
   const bj = await box('#bj');
   await touch('touchStart', [S[0], S[1] - 70, 0], [bj.x, bj.y, 1]); await step(.1);
-  const s1 = await st();
-  await touch('touchEnd', [S[0], S[1] - 70, 0]);
-  t.ok(s1 === 'air' && await T(() => !!window.__app.sp), `歩きながら、もう片方の指で とべる (${s1})`);
+  const s1 = await st(), k1 = await T(() => window.__app.sp && window.__app.sp.vy);
+  t.ok(s1 === 'air' && k1 > .9, `歩きながら、もう片方の指で とべる。スティックは にぎったまま (${s1} / ${k1})`);
   await touch('touchEnd');
   t.ok(await T(() => !window.__app.sp), '指を離すとスティックが戻る');
   // 見張り: 離した合図が届かなくても、次にふれたとき直る
