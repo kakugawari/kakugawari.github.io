@@ -120,7 +120,7 @@ let SAT=0,SAB=0,TY=0;const fitc=()=>{SAB=parseFloat(getComputedStyle($('nav')).p
 function team(i){if(i<0){const o=S.order.map(k=>({...PM[k],s:eff(k),nm:PM[k].n.split(' ')[1]}));return{n:'やさいズ',c:UNI,o,pit:o.findIndex(p=>p.k===S.pit)}}
  const t=TEAMS[Math.min(i,7)],lv=t[3]+Math.max(0,i-7)*.8,o=[];for(let j=0;j<9;j++){const k=t[2][j%t[2].length],v=q=>cl(lv+((j*7+q*5)%5-2)*.55,1,13);o.push({k,nm:NM[k],n:NM[k],s:[v(0),v(1)+(i===3||i===6?1.2:0),v(2)+(i===5?1.5:0),v(3)+(i===4?1.5:0),v(4)],l:j%4===1})}return{n:t[0],c:t[1],o,pit:0,lv}}
 const posOf=T=>{const r=T.o.map((p,i)=>i).filter(i=>i!==T.pit).sort((a,b)=>T.o[b].s[3]+T.o[b].s[2]*.4-T.o[a].s[3]-T.o[a].s[2]*.4),q={P:T.pit};['SS','CF','2B','C','3B','RF','1B','LF'].forEach((p,i)=>q[p]=r[i]);return q};
-function startMatch(op,sv){M={op,T:[team(-1),team(op)],inn:1,half:0,sc:[0,0],outs:0,b:0,s:0,ix:[0,0],on:[null,null,null],max:S.set.inn,t:0,ph:'ready',lastT:1,hr:0,...(sv||{})};M.pos=M.T.map(posOf);running=true;$('menu').hidden=true;$('ov').hidden=true;$('hud').hidden=false;cam.k=9;cam.x=0;cam.y=8;setField();ready();say(sv?'つづきから':'プレイボール！',M.inn+'かい '+(M.half?'うら':'おもて'));SF.go()}
+function startMatch(op,sv){M={op,T:[team(-1),team(op)],inn:1,half:0,sc:[0,0],outs:0,b:0,s:0,ix:[0,0],on:[null,null,null],max:S.set.inn,t:0,ph:'ready',lastT:1,hr:0,...(sv||{})};M.pos=M.T.map(posOf);fitc();running=true;$('menu').hidden=true;$('ov').hidden=true;$('hud').hidden=false;cam.k=9;cam.x=0;cam.y=8;setField();ready();say(sv?'つづきから':'プレイボール！',M.inn+'かい '+(M.half?'うら':'おもて'));SF.go()}
 const keep=()=>{const{op,inn,half,sc,outs,ix,on,max,hr,hs}=M;S.m={op,inn,half,sc,outs,ix,on,max,hr,hs};save()};
 const Lv=()=>AUTO?2:S.set.lv,mine=()=>meBat()&&!AUTO;
 const batT=()=>M.T[M.half],fldT=()=>M.T[1-M.half],meBat=()=>M.half===0,meRun=()=>meBat()&&!S.set.r&&!AUTO,meFld=()=>!meBat()&&!S.set.f&&!AUTO,batter=()=>batT().o[M.ix[M.half]];
@@ -330,7 +330,7 @@ function hero(t){const e=$('hero');if(!e)return;const w=$('page').clientWidth,h=
  q.font='900 '+Math.min(w*.108,56)+'px "Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif';q.textAlign='center';q.lineJoin='round';q.lineWidth=11;q.strokeStyle='#0f4a35';const ty=TY=Math.max(h*.33,82,SAT&&SAT+96);/* コインの札にかからない高さ */q.strokeText('やさいスタジアム',w/2,ty);q.fillStyle='#fffdf2';q.fillText('やさいスタジアム',w/2,ty)}
 
 let lt=0;function loop(z){const dt=cl((z-lt)/1000||0,0,.05);lt=z;if(running&&M){let r=dt;while(r>0&&M){const s=Math.min(r,1/60);step(s);r-=s}if(M){camera(dt);draw()}}else if(!$('menu').hidden){hero(z/1000);const f=$('farm');if(f&&!gz){const w=$('page').clientWidth;soil(fit(f,w,230),w,230,z/1000)}}requestAnimationFrame(loop)}
-addEventListener('resize',fitc);fitc();show('home');requestAnimationFrame(loop);
+addEventListener('resize',fitc);addEventListener('load',fitc);fitc();show('home');requestAnimationFrame(loop);
 // ui-check.js が中身をのぞく入口
 window.__app={get M(){return M},get S(){return S},get AC(){return AC},get gz(){return gz},get size(){return[W,Hh]},get safe(){return[SAT,SAB,TY]},Y,fitc,set AUTO(v){AUTO=v},set frozen(v){running=!v},stick,rec,PL,TEAMS,step,pitch,contact,startMatch,show,draw,camera,man,team,eff};
 }
