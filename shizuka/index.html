@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no, viewport-fit=cover">
+<title>静かの海</title>
+<meta name="description" content="月面着陸ゲーム。指1本で、押すと噴射、左右にずらすと傾く着陸船をあやつり、少ない燃料で谷やほら穴を抜けて発着場へそっと降りる。黒い宇宙に白い線だけの絵で、全10ステージ。着陸するとお金がもらえ、格納庫でロケットと炎を買いかえられる。ルナランダー系のアクション。">
+<link rel="stylesheet" href="./styles.css"></head><body>
+<i id="safe" aria-hidden="true"></i>
+<canvas id="c" aria-label="月面着陸ゲームの画面"></canvas>
+<div class="s" id="hud"><div class="t"><button id="bl">一覧</button><button id="bs">音 あり</button></div></div>
+<div class="s on" id="title"><h1>静かの海</h1><p>押すと噴射。左右にずらすと傾く。<br>そっと、降りる。</p><div class="b"><button class="go" id="bg">はじめる</button><button id="bt">一覧</button><button class="kb">格納庫</button></div></div>
+<div class="s" id="intro"><h2 id="in"></h2><p id="ir"></p><p class="h" id="ih"></p></div>
+<div class="s" id="fail"><h2 id="fr"></h2><p id="fp"></p></div>
+<div class="s" id="win"><div class="top"><div class="big" id="wg"></div><div class="yen" id="wy"></div></div><div class="n" id="wn"></div><ul id="wm"></ul><div class="b"><button id="wr">もう一度</button><button class="kb">格納庫</button><button class="go" id="wx">次の海へ</button></div></div>
+<div class="s" id="list"><div class="h"><h2>降りる場所</h2><button class="kb">格納庫</button></div><div id="rows"></div><small id="ver"></small></div>
+<div class="s" id="hang"><div class="h"><button id="hb">もどる</button><span class="yen" id="hy"></span></div><div class="i"><h2 id="hn"></h2><p id="hp"></p></div><div class="tb"><button id="h0">ロケット</button><button id="h1">炎</button></div><div id="sh"></div><button class="go" id="hg"></button></div>
+<script src="./app.js"></script></body></html>
