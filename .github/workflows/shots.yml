@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chromium-story, chromium-roof, chromium-check]
+        part: [chromium-story, chromium-roof, chromium-pic]
     env:
       PART: ${{ matrix.part }}
     steps:

@@ -163,16 +163,16 @@ function putHero(x,y,z,yaw){"""),
 ("Object.assign(cam,{yaw,pitch:.3,sm:null,free:0,ex:0})}","Object.assign(cam,{yaw:room?yaw:camYaw(x,y,z,yaw),pitch:.3,sm:null,free:0,ex:0,dd:undefined})}"),
 ("z:z-.3,y:H(x,z),r:2.35,tr:2.0,top:H(x,z)+4.6,climb:0}","z:z-.3,y:H(x,z),r:2.35,tr:2.0,top:H(x,z)+4.6,climb:0,cam:3.9}"),
 # ほこらを出た侍は、入口を背にせず ななめ前を向く。カメラは真後ろで、ほこらは画面のはしに見える
-("putHero(x,H(x,z+5),z+5,PI);cam.yaw=.5})}","const Y=H(x,z+5.5),y=camYaw(x,Y,z+5.5,PI,[1.2,-1.2,1.5,-1.5,1,-1,1.8,-1.8,2.3,-2.3]);putHero(x,Y,z+5.5,y);cam.yaw=y;cam.pitch=.2;cam.d=9.2*FAR})}"),
+("putHero(x,H(x,z+5),z+5,PI);cam.yaw=.5})}","const Y=H(x,z+5.5),y=camYaw(x,Y,z+5.5,PI,[1.4,-1.4,1.65,-1.65,1.15,-1.15,1.9,-1.9,2.3,-2.3]);putHero(x,Y,z+5.5,y);cam.yaw=y;cam.pitch=.2;cam.d=9.2*FAR})}"),
 # カメラが ほこらの屋根の中へ回りこまないよう、手前で横へよける (指で見回している間は よけない)
-(" const td=fi?fi.st==='got'?",""" if(!room&&!cine&&!run&&cam.free<0&&o.st!=='ride')for(const[x,z]of HOKO){const a=x-p[0],b=z-p[2],D0=hypot(a,b);if(D0>17||cam.d*cos(cam.pitch)<D0-3.9||abs(p[1]-H(x,z))>5)continue;const e=angd(atan2(a,b),cam.yaw),w=(D0>3.95?Math.asin(3.9/D0):PI/2)-abs(e);if(w>0)cam.yaw+=(e<0?-1:1)*w*min(1,dt*9)}
+(" const td=fi?fi.st==='got'?",""" if(!room&&!cine&&!run&&cam.free<0&&o.st!=='ride')for(const[x,z]of HOKO){const a=x-p[0],b=z-p[2],D0=hypot(a,b);if(D0>20||cam.d*cos(cam.pitch)<D0-4.8||abs(cam.p[1]-H(x,z)-2)>5)continue;const e=angd(atan2(a,b),cam.yaw),w=(D0>4.5?Math.asin(4.4/D0):PI/2)-abs(e);if(w>0)cam.yaw+=(e<0?-1:1)*w*min(1,dt*12)}
  const td=fi?fi.st==='got'?"""),
 # コースは道の向きのまま
 ("putHero(t.L[1][0],H(t.L[1][0],t.L[1][1]),t.L[1][1],t.yaw);","putHero(t.L[1][0],H(t.L[1][0],t.L[1][1]),t.L[1][1],t.yaw);cam.yaw=t.yaw;"),
 ("putHero(b.x,H(b.x,b.z),b.z,y);o.v=","putHero(b.x,H(b.x,b.z),b.z,y);cam.yaw=y;o.v="),
 # 歩いていてカメラが ほこらの中に入ったら、侍を かくす所だけ 透かす (木の葉と同じ見せ方)
 ("uniform float uFlash,uGhost,uPat;uniform vec4 uPc;out vec4 o;void main(){","""uniform float uFlash,uGhost,uPat,uSee;uniform vec4 uPc;out vec4 o;void main(){
- if(uSee>.5){vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float d=length(a),e=length(b),k=max(smoothstep(.975,.90,dot(a,b)/(d*e+.001))*smoothstep(.6,1.6,d),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
+ if(uSee>.5){vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float d=length(a),e=length(b),k=max(smoothstep(.99,.965,dot(a,b)/(d*e+.001))*smoothstep(.3,.9,d),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
  """),
 (" float m=texture(uNoise,vec2(uv.x+atan(N.x,N.z)*.3,w.y*.12)).r;",""" if(uLeaf>-.5){/* 木の みきも、侍を かくす所だけ 透かす */vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float e=length(b),k=max(smoothstep(.985,.93,dot(a,b)/(d*e+.001)),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
  float m=texture(uNoise,vec2(uv.x+atan(N.x,N.z)*.3,w.y*.12)).r;"""),
