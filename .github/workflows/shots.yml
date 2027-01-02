@@ -1,0 +1,45 @@
+# 見た目と動きの確認だけの、一時的な仕事 (main には入れない)
+name: shots
+on:
+  push:
+    branches: [claude/kifulog-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [phone, camera, file, webkit, check]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra ffmpeg > /dev/null
+      - if: matrix.part == 'check'
+        run: node tools/browser-check.js kifulog
+      - if: matrix.part != 'check'
+        run: node shots/shots.js
+      - if: always() && matrix.part != 'check'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.part }}
+          path: out
+  collect:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/out
+      - run: |
+          cd /tmp/out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/kifulog-shots-out"
