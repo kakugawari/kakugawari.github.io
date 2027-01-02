@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [dbg]
+        part: [check]
     env:
       PART: ${{ matrix.part }}
     steps:
