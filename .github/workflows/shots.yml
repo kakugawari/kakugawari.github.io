@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chromium-pic, webkit-hoko, chromium-shoot]
+        part: [chromium-pic, chromium-roof, chromium-check]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -28,7 +28,7 @@ jobs:
           node tools/build-site.js _site new0001
       - run: npm i --no-save playwright && npx playwright install --with-deps ${{ startsWith(matrix.part,'webkit') && 'webkit' || 'chromium' }}
       - run: |
-          case "$PART" in *check) node tools/browser-check.js osuberijima;; *shoot) sudo apt-get install -y ffmpeg > /dev/null; node shots/shoot.js && sh shots/enc.sh;; *title) node shots/title.js;; *) node shots/view.js;; esac
+          case "$PART" in *check) node tools/browser-check.js osuberijima;; *shoot) sudo apt-get install -y ffmpeg > /dev/null; node shots/shoot.js && sh shots/enc.sh;; *roof) node shots/roof.js;; *title) node shots/title.js;; *) node shots/view.js;; esac
       - if: always()
         run: |
           mkdir -p out; cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A

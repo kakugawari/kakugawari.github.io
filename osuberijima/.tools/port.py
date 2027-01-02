@@ -169,8 +169,10 @@ function putHero(x,y,z,yaw){"""),
 ("putHero(b.x,H(b.x,b.z),b.z,y);o.v=","putHero(b.x,H(b.x,b.z),b.z,y);cam.yaw=y;o.v="),
 # 歩いていてカメラが ほこらの中に入ったら、侍を かくす所だけ 透かす (木の葉と同じ見せ方)
 ("uniform float uFlash,uGhost,uPat;uniform vec4 uPc;out vec4 o;void main(){","""uniform float uFlash,uGhost,uPat,uSee;uniform vec4 uPc;out vec4 o;void main(){
- if(uSee>.5){vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float d=length(a),e=length(b),k=max(smoothstep(.975,.90,dot(a,b)/(d*e+.001))*smoothstep(1.5,4.5,d),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
+ if(uSee>.5){vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float d=length(a),e=length(b),k=max(smoothstep(.975,.90,dot(a,b)/(d*e+.001))*smoothstep(.6,1.6,d),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
  """),
+(" float m=texture(uNoise,vec2(uv.x+atan(N.x,N.z)*.3,w.y*.12)).r;",""" if(uLeaf>-.5){/* 木の みきも、侍を かくす所だけ 透かす */vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float e=length(b),k=max(smoothstep(.985,.93,dot(a,b)/(d*e+.001)),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
+ float m=texture(uNoise,vec2(uv.x+atan(N.x,N.z)*.3,w.y*.12)).r;"""),
 ("HOKO.forEach(([x,z])=>{const h=H(x,z);ok(x,h+2,z,5,520)&&one(G.hoko,T(x,h,z))});","u.uSee&&gl.uniform1f(u.uSee,1);HOKO.forEach(([x,z])=>{const h=H(x,z);ok(x,h+2,z,5,520)&&one(G.hoko,T(x,h,z))});u.uSee&&gl.uniform1f(u.uSee,0);"),
 # 4-3. タイトルは、先に撮っておいた絵と映像 (title.mp4)。島の用意は その後ろで進め、タイトルの間は 3D を描かない
 ("$('go').onclick=()=>{","""/* タイトルの映像。絵 (index.html に入っている) の続きから始まる。島のファイルの後で読み、読めない・自動で流せないときは 絵のまま */

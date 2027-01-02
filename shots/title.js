@@ -1,0 +1,24 @@
+// タイトルが出るまでの時間の前と後 (2 回目に開いたとき)。電波なし・自動再生できないとき・押してから遊べるまで
+const { pw, fs, B, sleep, S_, U, ok, ctx, end, errs } = require('./lib');
+const INIT = () => { const T = window.__t = { }; const m = (k) => { if (!(k in T)) T[k] = Math.round(performance.now()); }; const tick = () => { const c = document.getElementById('c'), i = document.querySelector('#tb img'), g = document.getElementById('go'), v = document.getElementById('tv'); if (g) m('logo'); if (i && i.complete && i.naturalWidth) m('pic'); if (v && v.classList.contains('on')) m('video'); if (c && c.classList.contains('on')) { m('on'); if (!document.getElementById('tb') && !(window.__app && __app.play) && +getComputedStyle(c).opacity > .98) m('pic'); } if (window.__app) { if (__app.up) m('up'); if (__app.play) m('play'); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+(async () => {
+  const b = await pw[B].launch(); const sum = {};
+  for (const v of ['old', 'new']) { S_.cur = v; const c = await ctx(b, { serviceWorkers: 'allow' }); await c.addInitScript(INIT);
+    const go = async (press) => { const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); if (press) await p.addInitScript(() => addEventListener('DOMContentLoaded', () => setTimeout(() => document.getElementById('go').click(), 300))); await p.goto(U); await p.waitForFunction((press) => press ? __t.play : __t.up && __t.pic, press, { timeout: 90000 }); if (!press) await sleep(1500); const t = await p.evaluate(() => ({ ...__t, paint: (performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime | 0 })); return [p, t]; };
+    let [p, t] = await go(); console.log('T', v, 'はじめて', JSON.stringify(t)); await sleep(2500); await p.close(); const L = [];
+    for (let i = 0; i < 4; i++) { [p, t] = await go(); L.push(t); if (i === 3) await p.screenshot({ path: `out/${v}-${B}-title.png` }); await p.close(); }
+    const med = (k) => L.map((x) => x[k]).sort((a, b) => a - b)[1]; sum[v] = { pic: med('pic'), up: med('up') }; console.log('T', v, '2 回目から', JSON.stringify(L));
+    const Q = []; for (let i = 0; i < 3; i++) { [p, t] = await go(true); Q.push(t.play); await p.close(); } sum[v].play = Q.sort((a, b) => a - b)[1];
+    // 用意が終わってから押したとき、はじめの 1 枚がどれだけ止まるか
+    [p, t] = await go(); const h = await p.evaluate(async () => { const a = performance.now(); document.getElementById('go').click(); let l = a, m = 0; for (let i = 0; i < 20; i++) { await new Promise(requestAnimationFrame); const n = performance.now(); m = Math.max(m, n - l); l = n; } return [Math.round(m), !!document.getElementById('tb')]; }); sum[v].hitch = h[0]; if (v === 'new') ok(!h[1], '始めたら、タイトルの絵と映像は片づく'); await p.close();
+    if (v === 'new') {
+      await c.setOffline(true); S_.cut = /./; const o = await c.newPage(); await o.goto(U); await o.waitForFunction(() => __t.up, null, { timeout: 60000 }); await sleep(1500); const x = await o.evaluate(() => ({ t: __t, v: (({ paused, readyState, currentTime, videoWidth }) => [paused, readyState, +currentTime.toFixed(1), videoWidth])(document.getElementById('tv')) })); ok(x.t.pic < 1500, `電波なしでも絵が出る ${JSON.stringify(x)}`); console.log('OFF', JSON.stringify(x)); await o.close(); await c.setOffline(false); S_.cut = null; }
+    await c.close(); }
+  console.log('SUM', JSON.stringify(sum)); S_.cur = 'new';
+  { // 自動再生が止められたとき
+    const c = await ctx(b); await c.addInitScript(INIT); await c.addInitScript(() => { const f = HTMLMediaElement.prototype.play; window.__n = 0; HTMLMediaElement.prototype.play = function () { __n++; return window.__let ? f.call(this) : Promise.reject(new DOMException('x', 'NotAllowedError')); }; }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(U); await p.waitForFunction(() => __t.up); await sleep(1500);
+    const a = await p.evaluate(() => ({ n: __n, on: document.getElementById('tv').classList.contains('on'), pic: __t.pic })); await p.screenshot({ path: `out/${B}-blocked.png` }); ok(a.n >= 1 && !a.on && a.pic, `自動で流せないときは、絵のまま ${JSON.stringify(a)}`);
+    await p.evaluate(() => { window.__let = 1; }); await p.touchscreen.tap(200, 500); await sleep(1200); const d = await p.evaluate(() => [__n, document.getElementById('tv').classList.contains('on'), __app.play]); console.log('TAP', JSON.stringify(d)); await c.close(); }
+  for (const [w, h] of [[375, 667], [768, 1024], [932, 430], [1366, 1024]]) { const c = await ctx(b, { viewport: { width: w, height: h } }), p = await c.newPage(); await p.goto(U); await sleep(2500); await p.screenshot({ path: `out/${B}-size-${w}.jpg`, type: 'jpeg', quality: 80 }); console.log('SIZE', w, h, await p.evaluate(() => { const g = document.getElementById('go').getBoundingClientRect(); return JSON.stringify([g.top | 0, g.bottom | 0]); })); await c.close(); }
+  await end(b);
+})().catch((e) => { console.log('STOP', e.stack); process.exit(1); });
