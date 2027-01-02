@@ -1,0 +1,21 @@
+0 suminuri 0 88 / 296
+0 suminuri 1 83 / 348
+0 suminuri 2 89 / 330
+0 hakoniwasuminuri 0 93 / 469
+0 hakoniwasuminuri 1 91 / 451
+0 hakoniwasuminuri 2 90 / 544
+1 hakoniwasuminuri 0 89 / 463
+1 hakoniwasuminuri 1 90 / 446
+1 hakoniwasuminuri 2 90 / 519
+1 suminuri 0 89 / 237
+1 suminuri 1 91 / 269
+1 suminuri 2 92 / 268
+2 suminuri 0 92 / 245
+2 suminuri 1 90 / 281
+2 suminuri 2 92 / 247
+2 hakoniwasuminuri 0 92 / 475
+2 hakoniwasuminuri 1 88 / 499
+2 hakoniwasuminuri 2 88 / 476
+広場0: 墨 89→92ms 絵 245→469ms 合計 1.68 倍
+広場1: 墨 90→90ms 絵 281→451ms 合計 1.46 倍
+広場2: 墨 92→90ms 絵 268→519ms 合計 1.69 倍
