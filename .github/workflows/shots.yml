@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [cap_0_3, cap_1_3, cap_2_3]
+        part: [cap_0_6, cap_1_6, cap_2_6, cap_3_6, cap_4_6, cap_5_6]
     env:
       PART: ${{ matrix.part }}
     steps:
