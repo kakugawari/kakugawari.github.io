@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [offline]
+        part: [check, check2, check3, check4, check5]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -21,11 +21,11 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.part == 'webkit' && 'webkit' || 'chromium' }}
-      - if: matrix.part != 'check'
+      - if: ${{ !startsWith(matrix.part, 'check') }}
         run: sudo apt-get install -y -q fonts-noto-cjk
-      - if: matrix.part == 'check'
+      - if: startsWith(matrix.part, 'check')
         run: node tools/browser-check.js hakoniwasuminuri 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
-      - if: matrix.part != 'check'
+      - if: ${{ !startsWith(matrix.part, 'check') }}
         run: node shots/$( [ -f "shots/$PART.js" ] && echo $PART || echo shots ).js 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: |

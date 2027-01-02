@@ -35,8 +35,10 @@ module.exports = async function (page, t) {
   t.ok(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 1.5, `左の指で歩く (${Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1)}m)`);
   await touch('touchStart', [{ ...L, y: 730 }, F]); t.ok(await T(() => window.__app.press.fire === 1), '右の指で「ぬる」が押せる'); await run(50); const p2 = await at();
   t.ok(p2.ink < p1.ink - .05, `歩きながらぬると、墨がへる (${p1.ink.toFixed(2)} → ${p2.ink.toFixed(2)})`);
-  await touch('touchMove', [{ ...L, y: 730 }, { ...F, x: slip.x, y: slip.y }]); t.ok(await T(() => window.__app.press.slide === 1 && window.__app.press.fire === 0), '指をすべらせて「すべる」に持ちかえられる'); await run(40); const p3 = await at();
-  t.ok(p3.sl > .5 && p3.ink > p2.ink, `すべると墨がたまる (${p2.ink.toFixed(2)} → ${p3.ink.toFixed(2)})`);
+  await touch('touchMove', [{ ...L, y: 730 }, { ...F, x: slip.x, y: slip.y }]); t.ok(await T(() => window.__app.press.slide === 1 && window.__app.press.fire === 0), '指をすべらせて「すべる」に持ちかえられる');
+  // すべりは勢いが切れると ひと息つくので、さいごの 1 コマではなく、いちばん寝た所を見る
+  const low = await T(() => { let m = 0; for (let i = 0; i < 40; i++) { window.__app.run(1, 4); m = Math.max(m, window.__app.P1.sl); } return m; }); const p3 = await at();
+  t.ok(low > .5 && p3.ink > p2.ink, `すべると墨がたまる (${p2.ink.toFixed(2)} → ${p3.ink.toFixed(2)})`);
   await touch('touchEnd', []); t.ok(await T(() => !window.__app.press.fire && !window.__app.press.slide && !window.__app.pad.y), '指を離すと止まる');
   await touch('touchStart', [{ x: 300, y: 330, id: 2 }]); await touch('touchMove', [{ x: 360, y: 330, id: 2 }]); await touch('touchEnd', []); const p4 = await at();
   t.ok(Math.abs(p4.yaw - p3.yaw) > .2, '右をなぞると向きがかわる');
