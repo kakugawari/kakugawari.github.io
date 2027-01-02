@@ -1,0 +1,33 @@
+# 見た目の確認だけの、一時的な仕事 (main には入れない)。写真は claude/abaretabi-shots-<番号> に置く
+name: shots
+on:
+  push:
+    branches: [claude/abaretabi-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [chromium-live, webkit-live]
+    env:
+      BUILD: '94512f4'
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ startsWith(matrix.part,'webkit') && 'webkit' || 'chromium' }}
+      - if: matrix.part == 'check'
+        run: node tools/browser-check.js abaretabi
+      - if: matrix.part != 'check'
+        run: node shots/${{ endsWith(matrix.part,'-icon') && 'icon' || endsWith(matrix.part,'-live') && 'live' || 'shots' }}.js 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
+      - if: always() && matrix.part != 'check'
+        run: |
+          cp -r out /tmp/out && cp log.txt /tmp/out/ && cd /tmp/out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit --allow-empty -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/abaretabi-shots-$PART"
