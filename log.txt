@@ -1,0 +1,15 @@
+list 0 {"m":"ready","ep":0.61,"on":"hud+1v intro+1v"}
+list 1 {"m":"play","ep":1.46,"on":"hud+1v"}
+list 2 {"m":"fail","ep":1.44,"on":"hud+1v fail+1v"}
+list-scroll 0 {"m":"ready","ep":0.61,"on":"hud+1v intro+1v"}
+list-scroll 1 {"m":"play","ep":1.52,"on":"hud+1v"}
+list-scroll 2 {"m":"fail","ep":1.44,"on":"hud+1v fail+1v"}
+hangar 0 {"m":"ready","ep":0.64,"on":"hud+1v intro+1v"}
+hangar 1 {"m":"play","ep":1.55,"on":"hud+1v"}
+hangar 2 {"m":"fail","ep":1.53,"on":"hud+1v fail+1v"}
+hangar-still 0 {"m":"ready","ep":0.7,"on":"hud+0v intro+0v"}
+hangar-still 1 {"m":"play","ep":1.6,"on":"hud+1v"}
+hangar-still 2 {"m":"fail","ep":1.6,"on":"hud+1v fail+0v"}
+list-still 0 {"m":"ready","ep":0.7,"on":"hud+0v intro+0v"}
+list-still 1 {"m":"play","ep":1.6,"on":"hud+1v"}
+list-still 2 {"m":"fail","ep":1.6,"on":"hud+1v fail+0v"}
