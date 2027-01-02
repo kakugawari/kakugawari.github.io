@@ -6,7 +6,8 @@ const {sin,cos,min,max,abs,sqrt,PI,hypot,floor,atan2,random,exp}=Math;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const angd=(a,b)=>{let d=(b-a)%(2*PI);return d>PI?d-2*PI:d<-PI?d+2*PI:d};
 let seed=77;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-if(!gl)$('go').textContent='この画面では3Dが動きません';
+if(!gl){$('go').textContent='この画面では3Dが動きません';$('go').disabled=true}
+/* 計算ずみの島を先に読みはじめておく (island.js) */const isle=gl?(self.Island?Island.load():Promise.resolve(null)):null;
 
 /* ───────── 行列 ───────── */
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
@@ -46,12 +47,13 @@ const SPOT=[[...ARENA,23,11],[...VIL,20,11],...HOKO.map(p=>[...p,8,9]),...CAMP.m
 const PATH=[[34,196],[52,150],[30,112],[-10,86],[-30,30],[-70,-10],[-90,-50],[-60,-90]],PATH2=[[-30,30],[-110,60],[-160,56],[-190,40]],PATH3=[[52,150],[140,110],[176,60],[200,10]];
 /* すべり道: 中心線を1mごとに持つ */
 const TRK=[{n:'さとやまコース',P:[[-20,240],[-60,234],[-88,204],[-97,172],[-126,148]]},{n:'さくらコース',P:[[258,-92],[289,-62],[299,-10],[294,44],[264,92],[236,140]]},{n:'大てんぐコース',sp:1}],tmask=new Float32Array(W*W);
+const flags=t=>{const n=t.L.length;t.g=[];for(let i=30;i<n-16;i+=27)t.g.push(i);t.g.push(n-10)};
 function carve(){const cr=(P,i,f)=>{const g=k=>P[clamp(k,0,P.length-1)],a=g(i-1),b=g(i),c=g(i+1),d=g(i+2);return[0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*f+(2*a[k]-5*b[k]+4*c[k]-d[k])*f*f+(3*b[k]-a[k]-3*c[k]+d[k])*f*f*f))};
  const bd=new Float32Array(W*W).fill(99),bh=new Float32Array(W*W);
  for(const t of TRK){let L=[];if(t.sp){const HR=[[162,15],[117,42],[80,76],[40,124],[14,166]];let h=158,a=0;const w=[];while(h>15){let i=0;while(i<3&&h<HR[i+1][0])i++;const R=mix(HR[i][1],HR[i+1][1],clamp((HR[i][0]-h)/(HR[i][0]-HR[i+1][0]),0,1));w.push([R,a,h]);h-=.24;a-=1/R}const e=1.34-w[w.length-1][1];L=w.map(([R,a,h])=>[-34+cos(a+e)*R,-208+sin(a+e)*R,h])}
   else{const Q=[];for(let i=0;i<t.P.length-1;i++)for(let f=0;f<1;f+=.004)Q.push(cr(t.P,i,f));let l=0;L.push([...Q[0]]);for(let i=1;i<Q.length;i++){l+=hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);if(l>=1){l=0;L.push([...Q[i]])}}const a=H(...L[0]),z=L[L.length-1],b=H(z[0],z[1]);L.forEach((q,i)=>q[2]=mix(a,b,i/(L.length-1)))}
   const n=L.length,z=L[n-1],he=H(z[0],z[1]);t.L=L.map((q,i)=>{const e=ss(4,34,i)*ss(n-6,n-46,i);let h=q[2]+(t.sp?1.15:.95)*sin(i/(t.sp?6.4:5.6))*e;if(t.sp)h=mix(h,he,ss(n-46,n-4,i));return[q[0],q[1],h]});
-  t.g=[];for(let i=30;i<n-16;i+=27)t.g.push(i);t.g.push(n-10);
+  flags(t);
   for(const q of t.L)for(let j=Math.ceil(q[1]-15);j<=q[1]+15;j++)for(let i=Math.ceil(q[0]-15);i<=q[0]+15;i++){const d=hypot(i-q[0],j-q[1]),k=(j+HALF)*W+i+HALF;if(d<bd[k]){bd[k]=d;bh[k]=q[2]}}}
  for(let k=0;k<W*W;k++)if(bd[k]<15){const d=bd[k];hgt[k]=mix(hgt[k],bh[k]+min(1.25,.042*d*d),1-ss(6.5,15,d));tmask[k]=1-ss(3.9,5.6,d)}}
 const onTrk=(x,z)=>{const i=floor(x+HALF),j=floor(z+HALF);for(const[a,b]of[[0,0],[7,0],[-7,0],[0,7],[0,-7]])if(tmask[clamp(j+b,0,N)*W+clamp(i+a,0,N)]>.02)return true;return false};
@@ -398,13 +400,14 @@ function initGL(){
  G.pd=new Float32Array(900*8);G.pb=buf(G.pd,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);G.pt=vao([[G.pb,8,[[0,4],[1,4]]]]);
  G.rd=new Float32Array(5000*8);G.rb=buf(G.rd,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);G.rib=vao([[G.rb,8,[[0,4],[1,4]]]]);
 }
-function terrTex(){const n8=new Uint8Array(W*W*4),m8=new Uint8Array(W*W*4);
- for(let j=0;j<W;j++)for(let i=0;i<W;i++){const k=j*W+i,a=max(0,i-1),b=min(N,i+1),c=max(0,j-1),d=min(N,j+1),gx=(at(b,j)-at(a,j))/(b-a),gz=(at(i,d)-at(i,c))/(d-c),l=1/sqrt(1+gx*gx+gz*gz);
+function terrTex(){const n8=new Uint8Array(W*W*4),m8=new Uint8Array(W*W*4),pw=new Map(),pt=(k,v)=>pw.set(k,max(pw.get(k)||0,v));/* 広場のまわりだけ土の道に */
+ {const[x0,z0]=ARENA;for(let j=z0-17;j<=z0+17;j++)for(let i=x0-17;i<=x0+17;i++)pt((j+HALF)*W+i+HALF,1-ss(15.2,16.6,hypot(i-x0,j-z0)));for(const s of SPOT)for(let j=s[1]-8;j<=s[1]+8;j++)for(let i=s[0]-8;i<=s[0]+8;i++)pt((j+HALF)*W+i+HALF,.8*(1-ss(4,7,hypot(i-s[0],j-s[1]))))}
+ const pn=[];/* 道の近く (16m ごと)。ゆらぎ 1.5m と道はば 3m より遠ければ、道の色は付かない */for(let j=0;j<97;j++)for(let i=0;i<97;i++){const x=i*16-HALF+8,z=j*16-HALF+8;pn.push(min(segd(x,z,PATH),segd(x,z,PATH2),segd(x,z,PATH3))<17)}
+ for(let j=0;j<W;j++)for(let i=0;i<W;i++){const k=j*W+i,a=i?i-1:0,b=i<N?i+1:N,c=j?j-1:0,d=j<N?j+1:N,gx=(hgt[j*W+b]-hgt[j*W+a])/(b-a),gz=(hgt[d*W+i]-hgt[c*W+i])/(d-c),l=1/sqrt(1+gx*gx+gz*gz);
   n8[k*4]=(-gx*l*.5+.5)*255;n8[k*4+1]=(-gz*l*.5+.5)*255;n8[k*4+2]=clamp((hgt[k]+12)/24,0,1)*255;n8[k*4+3]=255;
-  const x=i-HALF,z=j-HALF;let p=0;if(hgt[k]>1&&x>-215&&x<225&&z>-110&&z<215){const w=(vn(x*.12,z*.12)-.5)*3;p=1-ss(1.2,3,min(segd(x+w,z-w,PATH),segd(x+w,z-w,PATH2),segd(x+w,z-w,PATH3)))}
-  if(abs(x-ARENA[0])<18&&abs(z-ARENA[1])<18)p=max(p,1-ss(15.2,16.6,hypot(x-ARENA[0],z-ARENA[1])));
-  for(const s of SPOT)if(abs(x-s[0])<9&&abs(z-s[1])<9)p=max(p,.8*(1-ss(4,7,hypot(x-s[0],z-s[1]))));
-  const e=5,av=(at(max(0,i-e),j)+at(min(N,i+e),j)+at(i,max(0,j-e))+at(i,min(N,j+e)))/4;
+  const x=i-HALF,z=j-HALF;let p=0;if(x>-215&&x<225&&z>-110&&z<215&&hgt[k]>1&&pn[(j>>4)*97+(i>>4)]){const w=(vn(x*.12,z*.12)-.5)*3;p=1-ss(1.2,3,min(segd(x+w,z-w,PATH),segd(x+w,z-w,PATH2),segd(x+w,z-w,PATH3)))}
+  const q=pw.get(k);if(q>p)p=q;
+  const e=5,av=(hgt[j*W+(i<e?0:i-e)]+hgt[j*W+(i>N-e?N:i+e)]+hgt[(j<e?0:j-e)*W+i]+hgt[(j>N-e?N:j+e)*W+i])/4;
   m8[k*4]=p*255;m8[k*4+2]=tmask[k]*255;m8[k*4+1]=clamp(1-(av-hgt[k])*.22,0,1)*255;m8[k*4+3]=255}
  G.h=tex(W,W,gl.R32F,gl.RED,gl.FLOAT,hgt,0,0,0);G.n=tex(W,W,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,n8,1,0,0);G.m=tex(W,W,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,m8,1,0,0)}
 
@@ -1270,28 +1273,46 @@ function read(){let x=(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft
 function menu(b){$('outb').style.display=room?'':'none';$('stb').style.display=room?'none':'';clothBtn();paused=b;inp.hold=0;$('hnt').style.display=$('bag').style.display=room||run||kt||fi?'none':'';$('menu').style.display=b?'flex':'none';last=0;if(AC){b?AC.suspend():AC.resume()}}
 $('pause').onclick=()=>menu(true);$('res').onclick=()=>menu(false);$('snd').onclick=()=>{mute=!mute;$('snd').textContent='音：'+(mute?'なし':'あり');if(out)out.gain.value=mute?0:.8;store('mute',mute?1:0)};
 const home=()=>{endFish();closeCook(1);hero.chg=0;hero.jst=0;hero.gold=0;for(const k in buff)buff[k]=0;endCine();stopRun();stopKt();rd=null;pend=null;room=null;trans=null;$('mapb').style.display='';Object.assign(hero,{atk:null,plunge:0,dead:0,inv:1,dodge:0,draw:0,hide:0});$('dark').style.opacity=0;hero.p=[0,H(0,212),212];hero.v=[0,0,0];hero.yaw=0;hero.col=null;hero.sta=hero.smax;hero.tired=false;hero.leap=0;setSt('ground');cam.yaw=0;cam.pitch=.16;cam.sm=null;cam.free=0};
-$('stb').onclick=()=>{if(room)return;menu(false);const P=[...hero.p],y=hero.yaw;story(INTRO,()=>putHero(...P,y))};$('outb').onclick=()=>{menu(false);leaveRoom()};$('mapb').onclick=()=>openMap();$('home').onclick=()=>{home();menu(false)};let arm=0;$('reset').onclick=()=>{if(!arm){arm=1;$('reset').textContent='もう一度おすと、ぜんぶもどす';setTimeout(()=>{arm=0;$('reset').textContent='ぜんぶはじめからやりなおす'},3000);return}arm=0;$('reset').textContent='ぜんぶはじめからやりなおす';KAZA.forEach(k=>k.got=false);store('got','');store('camp','');for(const k of['hok','map','hot','win','gate','st'])store(k,'');win=false;gateOn=false;initWorld();for(const k of['bag','kumi','dress','vil','race','ring','gh0','gh1','gh2'])store(k,'');loadFun();camps.forEach(q=>q.open=q.clear=0);hero.hp=hpMax();setFoes();count();home();menu(false)};
-$('go').onclick=()=>{audio();play=true;D.h=8.5;{const d=$('dark');d.style.transition='none';d.style.opacity=1;d.offsetWidth;d.style.transition='';}home();$('title').classList.add('hide');$('hud').classList.remove('hide');padHome();label();const n=got();const first=!store('st');if(first){store('st','1');story(INTRO,()=>{home();tip('start','光の柱に 風車がある。さがしに行こう',6)})}else if(n<1)setTimeout(()=>tip('start','光の柱に 風車がある。さがしに行こう',6),900)};
-document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){sp=cp=null;inp.hold=0;padHome();if(play&&!paused)menu(true);else if(AC)AC.suspend()}else if(AC&&$('menu').style.display!=='flex')AC.resume().catch(()=>{})});addEventListener('resize',padHome);document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
+$('stb').onclick=()=>{if(room)return;menu(false);const P=[...hero.p],y=hero.yaw;story(INTRO,()=>putHero(...P,y))};$('outb').onclick=()=>{menu(false);leaveRoom()};$('mapb').onclick=()=>openMap();$('home').onclick=()=>{home();menu(false)};let arm=0;$('reset').onclick=()=>{if(!arm){arm=1;$('reset').textContent='もう一度おすと、ぜんぶもどす';setTimeout(()=>{arm=0;$('reset').textContent='ぜんぶはじめからやりなおす'},3000);return}arm=0;$('reset').textContent='ぜんぶはじめからやりなおす';KAZA.forEach(k=>k.got=false);store('got','');store('camp','');store('pos','');posA=null;for(const k of['hok','map','hot','win','gate','st'])store(k,'');win=false;gateOn=false;initWorld();for(const k of['bag','kumi','dress','vil','race','ring','gh0','gh1','gh2'])store(k,'');loadFun();camps.forEach(q=>q.open=q.clear=0);hero.hp=hpMax();setFoes();count();home();menu(false)};
+/* いた場所: 安全に立っていた地面を 半びょうごとに覚え、3 びょうごとと、裏に回る・閉じるときに残す (中身は [x,y,z,向き,時刻])。
+   空中・水の中・崖・たたかい・ほこら・コース・組手・龍の背・物語の間は覚えない = その前に立っていた所へ戻る */
+let posA=null,posT=0,posS=0;
+function markPos(){if(!play||stry||cine||trans||room||run||kt||rd||fi||hero.dead||hero.st!=='ground'||fightT>0)return;const p=hero.p,[h,c]=floorAt(p[0],p[2],p[1]+.3);if(p[1]<-.3||abs(p[1]-h)>.6||!c&&ny(grad(p[0],p[2]))<.72)return;posA=[...p,hero.yaw,D.h].map(v=>+v.toFixed(3))}
+function posStep(dt){if((posT+=dt)<.5)return;posS+=posT;posT=0;markPos();if(posS>=3){posS=0;keepPos()}}
+const keepPos=()=>{if(posA&&!stry){const v=JSON.stringify(posA);if(v!==store('pos'))store('pos',v)}};
+const savePos=()=>{if(!play)return;markPos();keepPos();rec.flush()};
+/* 残した場所へ。無い・おかしいときは何もしない (はじまりの丘のまま) */
+function backPos(){const q=js('pos',null);if(!Array.isArray(q)||q.length!==5||!q.every(Number.isFinite)||hypot(q[0],q[2])>745)return;const[x,y,z,yaw,t]=q,h=floorAt(x,z,y+.3)[0];if(h<-.3)return;putHero(x,h,z,yaw);D.h=clamp(t,0,23.99);posA=q}
+addEventListener('pagehide',savePos);
+$('go').onclick=()=>{audio();if(up)start();else{want=true;$('go').classList.add('wait')}};const start=()=>{play=true;D.h=8.5;{const d=$('dark');d.style.transition='none';d.style.opacity=1;d.offsetWidth;d.style.transition='';}home();if(store('st'))backPos();$('title').classList.add('hide');$('hud').classList.remove('hide');padHome();label();const n=got();const first=!store('st');if(first){store('st','1');story(INTRO,()=>{home();tip('start','光の柱に 風車がある。さがしに行こう',6)})}else if(n<1)setTimeout(()=>tip('start','光の柱に 風車がある。さがしに行こう',6),900)};
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){savePos();sp=cp=null;inp.hold=0;padHome();if(play&&!paused)menu(true);else if(AC)AC.suspend()}else if(AC&&$('menu').style.display!=='flex')AC.resume().catch(()=>{})});addEventListener('resize',padHome);document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();savePos();location.reload()});
 
 /* ───────── まわす ───────── */
 let last=0,acc=0,fr=0,ft=0;
-function sim(dt){if(!paused){if(trans)stepTrans(dt);if(stry)stepStory(dt);if(play&&!dress&&!ck)weatherStep(dt);if(hero.jst&&slowT<=0){hero.jst=0;label()}time+=dt;D.h=play?(D.h+dt*24/600)%24:17.6;if(D.h>21||D.h<4)D.h=(D.h+dt*24/500)%24;read();if(play){let n=Math.ceil(dt/.012);const q=dt/n;if(trans||stry||dress||ck){inp.jump=inp.slide=inp.atk=inp.hold=0;if(ck&&!trans&&!stry)cookStep(dt)}else if(cine){stepCine(dt);inp.jump=inp.slide=inp.atk=0}else{for(const k in buff)buff[k]=max(0,buff[k]-dt);if(fi)fishStep(dt);stopT-=dt;if(stopT<=0){while(n--)step(q);slowT=max(0,slowT-dt);if(room)roomStep(dt);else{foeStep(slowT>0?dt*.16:dt);worldStep(dt)}}}music(dt)}kaza(dt)}day();camera(dt);heroM(paused?0:dt);
+function sim(dt){if(!paused){if(trans)stepTrans(dt);if(stry)stepStory(dt);if(play)posStep(dt);if(play&&!dress&&!ck)weatherStep(dt);if(hero.jst&&slowT<=0){hero.jst=0;label()}time+=dt;D.h=play?(D.h+dt*24/600)%24:17.6;if(D.h>21||D.h<4)D.h=(D.h+dt*24/500)%24;read();if(play){let n=Math.ceil(dt/.012);const q=dt/n;if(trans||stry||dress||ck){inp.jump=inp.slide=inp.atk=inp.hold=0;if(ck&&!trans&&!stry)cookStep(dt)}else if(cine){stepCine(dt);inp.jump=inp.slide=inp.atk=0}else{for(const k in buff)buff[k]=max(0,buff[k]-dt);if(fi)fishStep(dt);stopT-=dt;if(stopT<=0){while(n--)step(q);slowT=max(0,slowT-dt);if(room)roomStep(dt);else{foeStep(slowT>0?dt*.16:dt);worldStep(dt)}}}music(dt)}kaza(dt)}day();camera(dt);heroM(paused?0:dt);
  if(AC&&windG){const s=hypot(...hero.v),t=AC.currentTime,g=hero.st==='glide'||hero.st==='air';windG.gain.setTargetAtTime(.035+(g?min(.2,s*.012):0)+clamp(hero.p[1]*.0004,0,.05),t,.3);windF.frequency.setTargetAtTime(340+(g?s*30:0)+90*sin(time*.4),t,.3);rnG.gain.setTargetAtTime(room?0:W_.rain*.11,t,.5);slG.gain.setTargetAtTime(hero.st==='slide'?min(.2,s*.011):0,t,.06);slF.frequency.setTargetAtTime(900+s*70,t,.1);
   if(hero.st==='ground'&&s>1.5){const k=floor(hero.ph*2/PI);if(k!==G.fs){G.fs=k;puff(150+random()*40,70,.05,.05)}}}}
 let still=false;/* ui-check 用: 時計と絵を止め、sim・render を自分で呼ぶ */
 function loop(t){requestAnimationFrame(loop);if(still){last=0;return}const dt=last?clamp((t-last)/1000,0,.05):.016,rawd=last?t-last:16;last=t;sim(dt);render(dt);hud(dt);
  /* 重い機種では、きめ細かさを自動で下げる */if(!paused&&rawd<200){ft+=rawd;if(++fr>=50){const a=ft/fr;fps=1000/a;fr=ft=0;if(!G.fix){if(a>21&&scale>.55)scale=max(.55,scale*.88);else if(a<17.2&&scale<1&&++slow>6){scale=min(1,scale*1.06);slow=0}}}}}
-async function boot(){initGL();const tick=()=>new Promise(r=>setTimeout(r)),go=$('go');
- for(let j=0;j<W;j++){MA=MESA.filter(q=>abs(j-HALF-q[1])<q[2]*1.6+q[4]+q[6]+22);for(let i=0;i<W;i++)hgt[j*W+i]=raw(i-HALF,j-HALF);if(j%40===0){go.textContent=`島をつくっています ${floor(j/W*90)}%`;await tick()}}
+/* 島を計算で作る。ふだんは通らない: island.js の計算ずみの島が読めなかったときと、それを作るとき */
+async function makeIsle(tick){
+ for(let j=0;j<W;j++){MA=MESA.filter(q=>abs(j-HALF-q[1])<q[2]*1.6+q[4]+q[6]+22);for(let i=0;i<W;i++)hgt[j*W+i]=raw(i-HALF,j-HALF);if(j%40===0&&await tick())return}
  for(const[x,z,r,f]of SPOT){const c=H(x,z),on=ONSEN.some(o=>o[0]===x&&o[1]===z),R=r+f;for(let j=floor(z-R);j<=z+R;j++)for(let i=floor(x-R);i<=x+R;i++){const d=hypot(i-x,j-z),k=(j+HALF)*W+i+HALF;hgt[k]=mix(hgt[k],c,ss(R,r*.75,d))-(on&&d<4.6?.5*(1-ss(3.4,4.6,d)):0)}}
- carve();
+ carve()}
+/* タイトルのボタンは はじめから押せる。島の用意が先に終わっていなければ、終わりしだい始める */
+let up=false,want=false;const goText=()=>/1/.test(store('got')||'')||store('pos')?'つづきから':'冒険にでる';
+async function boot(){const tick=()=>new Promise(r=>setTimeout(r)),go=$('go');go.textContent=goText();await new Promise(r=>{requestAnimationFrame(()=>setTimeout(r));setTimeout(r,80)});/* タイトルを先に見せる */initGL();
+ /* 計算ずみの島を待つ。遅いときは (はじめての時の通信) 自分でも計算しはじめ、先にできた方を使う。できる島はどちらも同じ */
+ let file=null,ls=null;isle.then(b=>{file=b});const take=()=>{const b=file;file=null;return ls=b&&Island.unpack(b,W,hgt,tmask)};
+ await Promise.race([isle,new Promise(r=>setTimeout(r,700))]);if(!take())await makeIsle(async()=>{await tick();return take()});
+ G.baked=!!ls;if(ls)TRK.forEach((t,i)=>{t.L=ls[i];flags(t)});
  G.cb=[];for(let j=0;j<CN_;j++)for(let i=0;i<CN_;i++){let a=1e9,b=-1e9;for(let q=0;q<=64;q+=2)for(let s=0;s<=64;s+=2){const h=at(i*64+s,j*64+q);a=min(a,h);b=max(b,h)}G.cb.push([a-3,b+1])}
- await tick();terrTex();place();initFight();initWorld();loadFun();win=store('win')==='1';gateOn=store('gate')==='1';G.cullF=gl.FRONT;const sv=store('got');if(sv)KAZA.forEach((k,i)=>k.got=sv[i]==='1');if(store('mute')==='1'){mute=true;$('snd').textContent='音：なし'}count();
+ terrTex();place();initFight();initWorld();loadFun();win=store('win')==='1';gateOn=store('gate')==='1';G.cullF=gl.FRONT;const sv=store('got');if(sv)KAZA.forEach((k,i)=>k.got=sv[i]==='1');if(store('mute')==='1'){mute=true;$('snd').textContent='音：なし'}count();
  $('ico').innerHTML=[0,1,2,3,4,5,6,7].map(i=>`<path d="M0 0L14 0Q12 9 6 7Z" fill="${BL8[i%4]}" transform="rotate(${i*45})"/>`).join('')+'<circle r="3" fill="#f2c12e"/>';
- home();hero.p=[9,H(9,206),206];hero.yaw=.15;cv.classList.add('on');go.disabled=false;go.textContent=got()?'つづきから':'冒険にでる';requestAnimationFrame(loop)}
+ home();hero.p=[9,H(9,206),206];hero.yaw=.15;cv.classList.add('on');go.textContent=goText();up=true;requestAnimationFrame(loop);if(want)start()}
 $('ver').textContent='版 '+PWA.build;
-window.__app=window.__fudoki={rec,menu,home,sizeOf:()=>[SW,SH],get still(){return still},set still(v){still=v},hud,get AC(){return AC},get play(){return play},get paused(){return paused},get sp(){return sp},showAdv,advList,power,SWP,pull,get pin(){return pin},get fi(){return fi},get ck(){return ck},get bag(){return bag},get buff(){return buff},PL,NABE,FISH,DISH,openCook,closeCook,cookUI,doCook,startFish,waterAt,spin,ARENA,KAB,KIM,get kt(){return kt},get kumi(){return kumi},get dr(){return dr},get dress(){return dress},startKt,openDress,closeDress,pickDress,unlocked,TRK,VIL,RINGS,get run(){return run},get rd(){return rd},get folk(){return folk},get VQ(){return VQ},get race(){return race},get ctx(){return ctx},get ringOk(){return ringOk},get fest(){return fest},set win(v){win=v},startRun,stopRun,callDragon,loadFun,buildVil,label,get W(){return W_},get stry(){return stry},get win(){return win},ready,story,INTRO,ENDING,ENDING2,bolt,get room(){return room},get trans(){return trans},get saved(){return{hok,mapO,hot}},enterRoom,leaveRoom,openMap,closeMap,mapPick,warp,get mapS(){return mapS},HOKO,YAGURA,get foes(){return foes},get camps(){return camps},get shots(){return shots},get foods(){return foods},get fight(){return{fightT,slowT,bossOn}},hurt,swordLv,hpMax,hero,cam,inp,D,G,get cine(){return cine},H,grad,get KAZA(){return KAZA},ONSEN,cols,keys,sim,render,setSt,get fps(){return fps},get scale(){return scale},set scale(v){scale=v;G.fix=1}};
-if(gl)boot().catch(e=>{$('go').textContent='うまく動きませんでした';console.error(e)});
+window.__app=window.__fudoki={rec,menu,home,sizeOf:()=>[SW,SH],get still(){return still},set still(v){still=v},hud,get AC(){return AC},get play(){return play},get up(){return up},get paused(){return paused},get sp(){return sp},showAdv,advList,power,SWP,pull,get pin(){return pin},get fi(){return fi},get ck(){return ck},get bag(){return bag},get buff(){return buff},PL,NABE,FISH,DISH,openCook,closeCook,cookUI,doCook,startFish,waterAt,spin,ARENA,KAB,KIM,get kt(){return kt},get kumi(){return kumi},get dr(){return dr},get dress(){return dress},startKt,openDress,closeDress,pickDress,unlocked,TRK,VIL,RINGS,get run(){return run},get rd(){return rd},get folk(){return folk},get VQ(){return VQ},get race(){return race},get ctx(){return ctx},get ringOk(){return ringOk},get fest(){return fest},set win(v){win=v},startRun,stopRun,callDragon,loadFun,buildVil,label,get W(){return W_},get stry(){return stry},get win(){return win},ready,story,INTRO,ENDING,ENDING2,bolt,get room(){return room},get trans(){return trans},get saved(){return{hok,mapO,hot}},enterRoom,leaveRoom,openMap,closeMap,mapPick,warp,get mapS(){return mapS},HOKO,YAGURA,get foes(){return foes},get camps(){return camps},get shots(){return shots},get foods(){return foods},get fight(){return{fightT,slowT,bossOn}},hurt,swordLv,hpMax,hero,cam,inp,D,G,get cine(){return cine},H,grad,get KAZA(){return KAZA},ONSEN,cols,keys,sim,render,setSt,get fps(){return fps},get scale(){return scale},set scale(v){scale=v;G.fix=1}};
+if(gl)boot().catch(e=>{$('go').textContent='うまく動きませんでした';$('go').disabled=true;console.error(e)});
 }
