@@ -12,10 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chromium-shoot-0, chromium-shoot-1, chromium-shoot-2, chromium-shoot-3, chromium-shoot-4, chromium-shoot-5]
+        part: [chromium-story]
     env:
       PART: ${{ matrix.part }}
-      ONLY: new
+
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +44,7 @@ jobs:
             out
           retention-days: 1
   enc:
+    if: false
     needs: shots
     runs-on: ubuntu-latest
     timeout-minutes: 20
