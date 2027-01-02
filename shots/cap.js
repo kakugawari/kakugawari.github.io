@@ -4,7 +4,7 @@ const srv = spawn('node', ['tools/serve.js', '8123'], { stdio: 'ignore' }); let 
 const one = (a, b) => { if (J.split(a).length !== 2) throw Error('目印 ' + a); J = J.replace(a, () => b); };
 one(" if(!view)view={...g,t:[...g.t]}", " if(window.CAM){g=window.CAM;view=null}\n if(!view)view={...g,t:[...g.t]}"); one("if(mode!=='title'&&mode!=='over')for(let s=.6", "if(!window.CAM&&mode!=='title'&&mode!=='over')for(let s=.6");
 one('window.__app={store', 'window.__app={bristle,get bits(){return bits},spray,store'); one('MESH=[mkMesh(5),', 'MESH=[mkMesh(14),'); // 近くで見ても角ばらないように、同じ形を細かく割る
-const SHOTS = JSON.parse(fs.readFileSync('shots/cap.json', 'utf8')), SZ = +process.env.SZ || 480;
+const PT = process.env.PART.split('_'), SHOTS = JSON.parse(fs.readFileSync('shots/cap.json', 'utf8')).filter((_, i) => i % (+PT[2]||1) === (+PT[1]||0)), SZ = 480;
 (async () => { await new Promise((r) => setTimeout(r, 1000)); const b = await pw.chromium.launch(), c = await b.newContext({ viewport: { width: SZ, height: SZ }, deviceScaleFactor: SZ > 600 ? 2 : 1, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(120000); p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.route('**/hakoniwasuminuri/app.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: J })); await p.goto('http://localhost:8123/hakoniwasuminuri/?test'); await p.waitForFunction(() => window.__app);
   for (const s of SHOTS) { const u = await p.evaluate((s) => { const a = __app; a.loadStage(s.stage); a.start(); a.run(75, 4); const P = a.P1, Q = a.P2; Object.assign(Q, { x: 14, z: 3.6 }, s.foe || {}); Q.y = a.hy(Q.x, Q.z);
