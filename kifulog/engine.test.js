@@ -38,3 +38,11 @@ test('カメラが途切れても (pause)、読んだ手と局面は消えない
   assert.equal(T.badSince, null, '止まっていた時間を「駒がくずれた」と数えない');
   assert.equal(T.collapsed(9999), false);
 });
+
+test('指しはじめてから写しても、4 手以内なら始められる (どちら側から見ても)', () => {
+  const diff = (n, rot) => { let p = K.startPos(); const a = p.b.map(v => +!!v); for (const m of S.DEMO().slice(0, n)) p = K.apply(p, m); const miss = [], extra = []; p.b.forEach((v, i) => { const c = rot ? 80 - i : i; if (!!v !== !!a[i]) (v ? extra : miss).push(c); }); return [miss, extra]; };
+  for (const n of [1, 2, 3, 4]) for (const rot of [0, 1]) assert.equal(K.reachable(...diff(n, rot)), true, `${n}手`);
+  assert.equal(K.reachable([], []), false);
+  assert.equal(K.reachable([76], [40]), false, '玉が盤のまん中にあるのは、まだ並べている途中');
+  assert.equal(K.reachable([54], []), false, '駒が 1 枚足りないだけなら、始めない');
+});

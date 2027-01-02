@@ -161,10 +161,10 @@ function warp(img, quad) {
 
 /* ───────── 3. 盤の罫線に合わせる ───────── */
 function refine(img, quad, radii = [8, 5, 3]) {
-  let score = 0;
+  let score = 0, both = 0; // both: たての線とよこの線の、合いかたが悪いほう
   for (const rad of radii) {
     const R = warp(img, quad); if (!R) return null;
-    const pts = []; let good = 0;
+    const pts = [], good = [0, 0];
     for (let dir = 0; dir < 2; dir++) for (let ln = 0; ln < 10; ln++) for (let sg = 0; sg < 9; sg++) for (const t of [.2, .5, .8]) {
       const a = MG + (sg + t) * CELL, c = MG + ln * CELL;
       const at = o => { // 線に沿って3点の平均
@@ -177,11 +177,11 @@ function refine(img, quad, radii = [8, 5, 3]) {
       if (bv < .035) continue;
       const m = at(bo), l = at(bo - 1), r = at(bo + 1), den = l - 2 * m + r;
       const so = den > 1e-3 ? Math.max(-.6, Math.min(.6, (l - r) / (2 * den))) : 0;
-      if (Math.abs(bo) <= 1) good++;
+      if (Math.abs(bo) <= 1) good[dir]++;
       pts.push([dir, ln, dir ? a : c + bo + so, dir ? c + bo + so : a]);
     }
-    score = good / 540;
-    if (pts.length < 60) return { quad, score: 0 };
+    score = (good[0] + good[1]) / 540; both = Math.min(...good) / 270;
+    if (pts.length < 60) return { quad, score: 0, both: 0 };
     // 観測した線上の点 → 理想の線 への射影変換を、外れ点を弱めながら解く
     let G = [1, 0, 0, 0, 1, 0, 0, 0];
     for (let it = 0; it < 6; it++) {
@@ -199,13 +199,13 @@ function refine(img, quad, radii = [8, 5, 3]) {
     }
     // 理想の四隅 → 観測座標へ戻す
     const F = homography([[0, 0], [9, 0], [9, 9], [0, 9]].map(p => proj(G, p[0], p[1])), [[0, 0], [9, 0], [9, 9], [0, 9]]);
-    if (!F) return { quad, score: 0 };
+    if (!F) return { quad, score: 0, both: 0 };
     const H = homography(RECT, quad);
     const nq = [[0, 0], [9, 0], [9, 9], [0, 9]].map(p => { const q = proj(F, p[0], p[1]); return proj(H, MG + q[0] * CELL, MG + q[1] * CELL); });
-    if (nq.some((p, i) => !isFinite(p[0]) || Math.hypot(p[0] - quad[i][0], p[1] - quad[i][1]) > Math.hypot(quad[0][0] - quad[2][0], quad[0][1] - quad[2][1]) * .12)) return { quad, score: 0 };
+    if (nq.some((p, i) => !isFinite(p[0]) || Math.hypot(p[0] - quad[i][0], p[1] - quad[i][1]) > Math.hypot(quad[0][0] - quad[2][0], quad[0][1] - quad[2][1]) * .12)) return { quad, score: 0, both: 0 };
     quad = nq;
   }
-  return { quad, score };
+  return { quad, score, both };
 }
 
 /* 初期配置らしさ: 並び(9/2/9枚・中央3段空き)がはっきり分かれるか。rot=1なら盤が横向き */
@@ -230,6 +230,8 @@ function startCheck(R) {
   const occ = START_OCC[best.rot], mo = mid(e.filter((_, i) => occ[i])), me = mid(e.filter((_, i) => !occ[i])), th = me + (mo - me) * .5;
   best.miss = []; best.extra = []; best.clear = mo - me;
   e.forEach((v, i) => { if (occ[i] ? v < th : v > th) (occ[i] ? best.miss : best.extra).push(best.rot ? (8 - i % 9) * 9 + (i / 9 | 0) : i); });
+  // はっきり空いている・はっきり駒がある所がちがうなら、まだ並べている途中 (光の反射で見えにくいだけのマスは 1 つまで許す)
+  if (e.some((v, i) => occ[i] ? v < me + (mo - me) * .25 : v > me + (mo - me) * .75)) best.ok = false;
   return best;
 }
 /* 初期配置から 4 手以内で、駒のあるマスがこうなる道すじがあるか (向きはどちらでも) */
@@ -436,7 +438,10 @@ function slide(ref, cur) { // cur を何点ずらすと ref に重なるか。�
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
     const v = apart(ref, cur, dx, dy), c = v + .03 * Math.hypot(dx, dy); if (c < best[2]) best = [dx, dy, c]; if (!dx && !dy) zero = v;
   }
-  return zero - best[2] < .1 ? [0, 0, zero] : best;
+  if (zero - best[2] < .1) return [0, 0];
+  // となりの点の差から、点と点のあいだまで求める
+  const [x, y] = best, v = apart(ref, cur, x, y), mid = (a, b) => { const d = a - 2 * v + b; return d > 1e-3 ? Math.max(-.5, Math.min(.5, (a - b) / (2 * d))) : 0; };
+  return [x + mid(apart(ref, cur, x - 1, y), apart(ref, cur, x + 1, y)), y + mid(apart(ref, cur, x, y - 1), apart(ref, cur, x, y + 1))];
 }
 
 /* ───────── 5. 手の推定（いくつもの可能性を並行して持ち、あとの映像で絞る）───────── */
@@ -463,19 +468,20 @@ class Tracker {
     }
     let q = this.quad; const q0 = q, cur = thumb(img, q); this.shake = 0;
     if (this.ref && cur) { const [dx, dy] = slide(this.ref, cur); if (dx || dy) { const H = homography(RECT, q), k = CELL / TS; q = RECT.map(p => proj(H, p[0] + dx * k, p[1] + dy * k)); this.shake = Math.hypot(dx, dy) / TS; } }
-    const r = refine(img, q, [7, 3]);
-    if (r && r.score > Math.max(.3, (this.good || .8) * .5)) {
+    const ok = z => z && z.both > Math.max(.3, (this.good || .7) * .55); let r = refine(img, q, [7, 3]);
+    if (!ok(r) || r.both < this.good * .8) for (const [dx, dy] of q === q0 ? [[.3, 0], [-.3, 0], [0, .3], [0, -.3]] : [[0, 0]]) { const H = homography(RECT, q0), z = refine(img, dx || dy ? RECT.map(p => proj(H, p[0] + dx * CELL, p[1] + dy * CELL)) : q0, [7, 3]); if (z && (!r || z.both > r.both + .1)) r = z; }
+    if (ok(r)) {
       // 罫線はどこも同じ形なので、1マスずれて合っていないかを、手のない時に覚えた盤とまわりの景色で確かめる
       let th = thumb(img, r.quad); const B = this.base || this.ref;
       if (th && B) {
         let bx = 0, by = 0, bv = apart(B, th, 0, 0) - .12; const ok = bv < 1.2;
         if (!ok) for (const dy of [-TS, 0, TS]) for (const dx of [-TS, 0, TS]) if (dx || dy) { const v = apart(B, th, dx, dy); if (v < bv) { bv = v; bx = dx; by = dy; } }
-        if (bx || by) { const H = homography(RECT, r.quad), k = CELL / TS, z = refine(img, RECT.map(p => proj(H, p[0] + bx * k, p[1] + by * k)), [5, 3]); if (z && z.score > r.score * .8) { r.quad = z.quad; r.score = z.score; th = thumb(img, r.quad); } }
+        if (bx || by) { const H = homography(RECT, r.quad), k = CELL / TS, z = refine(img, RECT.map(p => proj(H, p[0] + bx * k, p[1] + by * k)), [5, 3]); if (z && z.both > r.both * .8) { r.quad = z.quad; r.both = z.both; th = thumb(img, r.quad); } }
       }
       // ほとんど動いていないときは少しずつ寄せる (止めたカメラで盤の絵がふるえないように)
       const far = Math.max(...r.quad.map((p, i) => Math.hypot(p[0] - q0[i][0], p[1] - q0[i][1]))) / this.cellPx();
       if (far < .05) r.quad = r.quad.map((p, i) => [q0[i][0] + (p[0] - q0[i][0]) * .25, q0[i][1] + (p[1] - q0[i][1]) * .25]);
-      this.good = Math.max((this.good || 0) * .999, r.score); const go = r.quad.reduce((a, p, i) => a + Math.hypot(p[0] - q0[i][0], p[1] - q0[i][1]), 0) / 4 / this.cellPx() * CELL; this.loose = Math.min(.35, go * .06); this.quad = r.quad; this.ref = th; this.badT = null; return true; }
+      this.good = Math.max((this.good || 0) * .999, r.both); const go = r.quad.reduce((a, p, i) => a + Math.hypot(p[0] - q0[i][0], p[1] - q0[i][1]), 0) / 4 / this.cellPx() * CELL; this.loose = Math.min(.35, go * .06); this.quad = r.quad; this.ref = th; this.badT = null; return true; }
     this.quad = q; if (this.badT == null) this.badT = t; if (t - this.badT > 1.2) { this.lost = true; this.seekT = null; }
     return !this.lost;
   }
@@ -669,6 +675,8 @@ class Tracker {
     }
     pb.forEach((m, i) => { m.conf = m.conf === 100 ? 100 : conf[i]; if (alt[i].length) m.alt = alt[i]; });
   }
+  /* 画面に理由を出すため: 棋譜の局面とどうしても合わないマス (映像の中のマス番号) */
+  odds() { const b = this.hyps[0], a = []; if (this.phase === 'play' && b && this.top) for (let i = 0; i < 81; i++) if (this.fit(b, i, b.pos.b[i]) < -4) a.push(this.img(b, i)); return a; }
   moves() { return this.hyps.length ? this.path(this.hyps[0]) : []; }
   pos() { return this.hyps.length ? this.hyps[0].pos : startPos(); }
   /* 人が直した棋譜をここからの正解として引き継ぐ */
