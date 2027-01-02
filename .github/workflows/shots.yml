@@ -1,4 +1,4 @@
-# 見た目の確認だけの、一時的な仕事 (main には入れない)。写真は claude/osuberijima-shots-<番号> に置く
+# 見た目の確認だけの、一時的な仕事 (main には入れない)
 name: shots
 on:
   push:
@@ -12,10 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [webkit-live, chromium-live]
+        part: [chromium-dist]
     env:
-      BUILD: 'dfbfb7a'
       PART: ${{ matrix.part }}
+
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,17 +23,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: sudo apt-get install -y fonts-noto-cjk || true
+      - run: |
+          git worktree add -q /tmp/old f67b13ed69eea7465a069d7f87cae72fd279c938
+          (cd /tmp/old && node tools/build-site.js _site old0001)
+          node tools/build-site.js _site new0001
       - run: npm i --no-save playwright && npx playwright install --with-deps ${{ startsWith(matrix.part,'webkit') && 'webkit' || 'chromium' }}
-      - name: before
+      - run: |
+          case "$PART" in *check) node tools/browser-check.js osuberijima;; *shoot-*) node shots/shoot.js;; *roof) node shots/roof.js;; *story) node shots/story.js;; *dist) node shots/dist.js;; *perf) node shots/perf.js;; *title) node shots/title.js;; *) node shots/view.js;; esac
+      - if: always()
         run: |
-          nohup sh -c 'node shots/live5.js > /tmp/live.log 2>&1; echo $? > /tmp/done' > /dev/null 2>&1 &
-          for i in $(seq 1 400); do [ -f /tmp/done ] && exit 0; sleep 3; done; cat /tmp/live.log; exit 1
-      - name: after
-        run: |
-          while [ ! -f /tmp/done ]; do sleep 3; done; cat /tmp/live.log; exit $(cat /tmp/done)
-      - if: always() && matrix.part != 'check'
-        run: |
+          mkdir -p out; cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit --allow-empty -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/osuberijima-shots-$PART"
+      - if: contains(matrix.part, 'shoot')
+        uses: actions/upload-artifact@v4
+        with:
+          name: fr-${{ matrix.part }}
+          path: |
+            fr
+            out
+          retention-days: 1
+  enc:
+    if: false
+    needs: shots
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PART: chromium-enc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fr-*
+          merge-multiple: true
+      - run: sudo apt-get install -y ffmpeg > /dev/null; ls fr | wc -l; sh shots/enc.sh
+      - run: |
           cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A
           git -c user.name=shots -c user.email=shots@localhost commit --allow-empty -qm shots
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/osuberijima-shots-$PART"
