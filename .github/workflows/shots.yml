@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [cap_0_5, cap_1_5, cap_2_5, cap_3_5, cap_4_5]
+        part: [cap_1_9, cap_2_9, cap_3_9]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -26,7 +26,7 @@ jobs:
       - if: startsWith(matrix.part, 'check')
         run: node tools/browser-check.js hakoniwasuminuri 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: ${{ !startsWith(matrix.part, 'check') }}
-        run: node shots/$( [ -f "shots/${PART%%_*}.js" ] && echo ${PART%%_*} || echo shots ).js 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
+        run: N=${PART#cap_}; node hakoniwasuminuri/.tools/icon/cap.js ${N%_9} 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: |
           mkdir -p out && cp -r out /tmp/out && cp log.txt /tmp/out/ && cd /tmp/out && git init -q && git add -A
