@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<script src="./app.config.js"></script>
+<script src="./shell.js"></script>
+<script src="./pwa.js"></script><meta charset="utf-8">
+<title>おすべり侍 あばれ旅</title>
+<meta name="description" content="おすべり侍が町・山道・お城の3つの面で、鬼や忍び、悪代官・大てんぐ・鬼しょうぐんとたたかう、アニメ調3Dのベルトスクロール格闘アクション。刀で連続斬り、つかんで投げる、おすべりの大技。侍、昔の日本、ファイナルファイト風。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#785790">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="./fonts/yuji-boku.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/mplus-rounded-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css"></head><body>
+<div id="app">
+ <div id="screen"><canvas id="cv"></canvas>
+  <div id="hud" hidden>
+   <div class="row"><div class="who"><img id="pimg" alt=""><div><b><span>おすべり侍</span><span id="lives"></span></b><div class="bar" id="pbar"><u></u><i></i></div><span id="score">0</span></div></div>
+   <div class="who r" id="ehud" style="opacity:0"><div><b><span></span><span id="ename"></span></b><div class="bar" id="ebar"><u></u><i></i></div></div><img id="eimg" alt=""></div></div>
+   <div id="combo" hidden><b id="cn"></b>れんぞく</div><div id="go" hidden>GO➡</div><div id="msg"></div>
+   <button id="pause" aria-label="ひとやすみ"></button>
+  </div></div>
+ <div id="pad"><div id="base"><div id="knob"></div></div>
+  <button class="bt" id="bS">おすべり</button><button class="bt" id="bJ">ジャンプ</button><button class="bt" id="bA">こうげき</button></div>
+ <div id="card" hidden aria-live="polite"><small></small><b></b><p></p></div>
+ <div class="ov" id="title"><h1 aria-label="おすべり侍 あばれ旅"><span>おすべり侍</span><small>あばれ旅</small></h1>
+  <p id="lead">町をつくっています…</p>
+  <div id="lv" role="group" aria-label="むずかしさ"><button data-l="0">やさしい</button><button data-l="1">ふつう</button><button data-l="2">むずかしい</button></div>
+  <button class="main" id="start" disabled>はじめる</button>
+  <div class="two"><button class="sub" id="how">あそびかた</button><button class="sub snd"></button></div><p id="best" style="margin:10px 0 0"></p></div>
+ <div class="ov box" id="help" hidden><h2>あそびかた</h2><ul>
+  <li><b>こうげき</b>　当てつづけると4発目でふっとばす。押しっぱなしでもOK</li>
+  <li><b>つかむ</b>　スティックで敵にくっつく。そのあと「こうげき」でひざげり、「なげる」でポイ！</li>
+  <li><b>なげる</b>　スティックの向きに投げる。ほかの敵に当てるとまとめて倒せる</li>
+  <li><b>おすべり</b>　「おすべりいたす！」まわりをまとめてはじきとばす大技。体力を少し使う</li>
+  <li><b>ぶき・食べもの</b>　樽をこわすと出る。さわると拾う</li></ul><button class="main" data-close>わかった</button></div>
+ <div class="ov box" id="pz" hidden><h2>ひとやすみ</h2><button class="main" id="resume">つづける</button><div class="two"><button class="sub snd"></button><button class="sub" id="quit">タイトルへ</button></div><small id="ver"></small></div>
+ <div class="ov box" id="over" hidden><h2>やられた…</h2><p>ここからもう一度たたかえるよ</p><button class="main" id="cont">つづきから</button><button class="sub" id="quit2">タイトルへ</button></div>
+ <div class="ov box" id="clear" hidden><h2 id="rank"></h2><p>お城から ひでんのタレを、とりかえした！</p><dl id="res"></dl><button class="main" id="again">もう一回</button><button class="sub" id="quit3">タイトルへ</button></div>
+</div>
+<script src="./app.js"></script></body></html>

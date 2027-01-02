@@ -1,0 +1,52 @@
+/* 字は使う分だけを入れてある (fonts/。足りない字が出たら fonts.test.js が落ちる)。ネットが無くても同じ字で出る */
+@font-face{font-family:"Yuji Boku";src:url(./fonts/yuji-boku.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Dela Gothic One";src:url(./fonts/dela-gothic-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:800;src:url(./fonts/mplus-rounded-800.woff2) format("woff2");font-display:swap}
+:root{--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#1c2140;--panel:#2a1740;--ink:#fff4e2;--red:#ff3d5a;--yel:#ffd23e;--cy:#3fe0e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 根っこは 100vh + relative (置き場の落とし穴の表)。Safari のタブだけ 100dvh。地の色は いちばん下の色と同じ */
+@media (display-mode:browser){html,body{height:100dvh!important}}
+html,body{margin:0;height:100vh;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:800 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overscroll-behavior:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+[hidden]{display:none!important}
+#app{position:relative;height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column}
+#screen{position:relative;flex:none;overflow:hidden;background:linear-gradient(#a8809a,#ffb07a 60%,#c89a6a 60%)}
+#cv{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}#cv.on{opacity:1}
+/* 絵は画面の上のはしまで描き、字とボタンだけ時計の下へ下げる (--sa) */
+#hud{background:linear-gradient(#120a22cc,transparent calc(96px + var(--sa)));position:absolute;inset:0;pointer-events:none;padding:calc(8px + var(--sa)) 10px 8px;text-shadow:0 2px 0 #120a22,0 0 3px #120a22}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.who{flex:1;max-width:48%;display:grid;grid-template-columns:50px 1fr;gap:0 8px;align-items:center}.who.r{grid-template-columns:1fr 50px;text-align:right}.who img{width:50px;height:50px;border-radius:14px;border:3px solid #fff;box-shadow:0 3px 0 #1b0f2b80;display:block;object-fit:cover}
+.who b{font-weight:800;font-size:15px;line-height:1.2;display:flex;justify-content:space-between;gap:6px}
+.bar{height:14px;border:2.5px solid #fff;border-radius:8px;background:#4a1040;margin-top:3px;position:relative;box-shadow:0 2px 0 #1b0f2b80;overflow:hidden}
+.bar i,.bar u{position:absolute;left:0;top:0;bottom:0;width:100%}.bar u{background:#fff4e2;transition:width .5s .2s}.bar i{background:linear-gradient(#fff08a 30%,#ffb41e 32%);border-radius:5px}
+#ebar i{background:linear-gradient(#ff8a8a 30%,#f0284a 32%)}#ehud{transition:opacity .2s}
+#pause{position:absolute;right:6px;top:calc(70px + var(--sa));width:44px;height:44px;background:none;pointer-events:auto;padding:0}
+#pause::before{content:"";display:block;width:14px;height:16px;margin:auto;border:solid var(--ink);border-width:0 5px;opacity:.85}
+#combo{-webkit-text-stroke:5px #2a1030;paint-order:stroke fill;position:absolute;left:12px;top:calc(78px + var(--sa));font-size:18px;color:#fff;transform:rotate(-5deg)}#combo b{color:#ffe14a;font:400 42px/1 "Dela Gothic One",sans-serif;margin-right:3px}
+#go{-webkit-text-stroke:7px #2a1030;paint-order:stroke fill;position:absolute;right:12px;top:38%;font:400 30px/1 "Dela Gothic One",sans-serif;color:var(--yel);animation:bl .5s steps(2) infinite}
+@keyframes bl{50%{opacity:.15}}
+#msg{white-space:pre-line;-webkit-text-stroke:8px #2a1030;paint-order:stroke fill;position:absolute;left:0;right:0;top:calc(26% + var(--sa));text-align:center;font:400 31px/1.25 "Dela Gothic One",sans-serif;color:var(--ink)}
+#msg.lo{top:74%}#pad{position:relative;flex:1;min-height:0;touch-action:none;background:linear-gradient(#3a1f55,#25133a);border-top:4px solid #ff3d5a;box-shadow:inset 0 4px 0 #120a22}
+#base{position:absolute;width:136px;height:136px;border-radius:50%;background:#170c26;border:4px solid #55307a;transform:translate(-50%,-50%)}
+#knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ff9aa8 0 10%,#ff3d5a 34%,#a81238 100%);box-shadow:0 5px 0 #6d0a25}
+.bt{position:absolute;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;font-size:17px;line-height:1.1;color:#22112f;padding:0}
+.bt.on{transform:translate(-50%,-46%);box-shadow:0 1px 0 #120a22!important;filter:brightness(1.2)}
+#bA{background:var(--yel);box-shadow:0 7px 0 #a86a08;font-size:20px}#bJ{background:var(--cy);box-shadow:0 7px 0 #0d7c8c}#bS{background:#ff6f86;box-shadow:0 6px 0 #9a1a3a;font-size:15px}
+#bJ.grab{background:#fff4e2;box-shadow:0 7px 0 #b7956a;animation:bl2 .4s steps(2) infinite}@keyframes bl2{50%{background:#ffd23e}}
+.ov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:calc(16px + var(--sa)) 20px max(18px,7vh,calc(10px + var(--sb)));overflow:auto;touch-action:pan-y}
+#title{background:linear-gradient(transparent 46%,#1f2440 63%)}
+#title h1{position:absolute;top:max(5%,calc(var(--sa) + 14px));left:0;right:0;margin:0;font:400 clamp(44px,14vw,62px)/1 "Dela Gothic One",sans-serif;color:#fff;-webkit-text-stroke:12px #ff2f6a;paint-order:stroke fill;filter:drop-shadow(0 4px 0 #7a0f4a) drop-shadow(0 0 14px #ff5a8a);transform:rotate(-3deg)}
+#title h1{display:grid;justify-content:center;justify-items:center;gap:8px;font-family:"Yuji Boku","Hiragino Mincho ProN",serif!important;font-weight:400!important;line-height:1!important;font-size:clamp(58px,18.6vw,84px)!important;letter-spacing:-.05em;-webkit-text-stroke:0!important;color:#fffaf0!important;filter:drop-shadow(0 5px 0 #3a1c22)!important;transform:rotate(-3deg)!important;white-space:nowrap}#title h1 span{-webkit-text-stroke:15px #2a1c2c;paint-order:stroke fill}#title h1 small{font:400 27px/1 "Yuji Boku","Hiragino Mincho ProN",serif;letter-spacing:.22em;color:#fff6e0;background:#c8301f;padding:8px 12px 9px 18px;border-radius:6px;border:3px solid #2a1c2c;transform:translateX(74px)}#title p{margin:0 0 12px;font-size:clamp(14px,3.9vw,16px)}
+.main{width:min(300px,100%);min-height:60px;background:var(--red);border-radius:10px;font:400 24px/1 "Dela Gothic One",sans-serif;box-shadow:0 6px 0 #7a1a14;margin:4px 0 14px;flex:none}
+.main:disabled{opacity:.45}.main:active{transform:translateY(4px);box-shadow:0 2px 0 #7a1a14}
+.sub{min-height:46px;padding:0 18px;background:#36406e;border-radius:8px;flex:none}
+#lv{display:flex;gap:8px;margin-bottom:14px}#lv button{min-height:46px;padding:0 13px;border-radius:8px;background:#36406e}#lv button[aria-pressed=true]{background:var(--ink);color:#22112f}
+.box{background:#1c2140f5;justify-content:center}.box h2{margin:0 0 10px;font:400 34px/1.2 "Yuji Boku","Hiragino Mincho ProN",serif;color:var(--yel)}
+.box dl{display:grid;grid-template-columns:auto auto;gap:4px 24px;margin:0 0 18px;text-align:left;font-size:18px}.box dd{margin:0;text-align:right}
+.box ul{margin:0 0 18px;padding:0;list-style:none;text-align:left;max-width:340px}.box li{padding:7px 0;border-bottom:1px solid #36406e}.box li b{font-weight:400;color:var(--yel)}
+#card{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:16vh;text-align:center;background:#140c1c;opacity:0;transition:opacity .4s;touch-action:none}#card.on{opacity:1}#card small{font:400 24px/1 "Yuji Boku","Hiragino Mincho ProN",serif;letter-spacing:.2em;background:#c8301f;color:#fff6e0;padding:8px 10px 9px 15px;border-radius:6px}#card b{font:400 76px/1.1 "Yuji Boku","Hiragino Mincho ProN",serif;color:#fffaf0}#card p{margin:0;font-size:17px;color:#ffe2a0}
+.two{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.bt,.who b span{white-space:nowrap}#pad{background:linear-gradient(#2c3562,#1c2140)!important}
+#ver{position:absolute;left:0;right:0;bottom:calc(10px + var(--sb));font-size:12px;opacity:.7}

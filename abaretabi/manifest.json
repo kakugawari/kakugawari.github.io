@@ -1,0 +1,24 @@
+{
+  "name": "おすべり侍 あばれ旅",
+  "short_name": "あばれ旅",
+  "description": "おすべり侍が町・山道・お城の3つの面で鬼や忍びとたたかい、ひでんのタレをとりかえす、アニメ調3Dのアクションゲーム",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1c2140",
+  "theme_color": "#785790",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
