@@ -81,7 +81,7 @@ module.exports = async function (page, t) {
   await T(() => { const s = document.documentElement.style; s.setProperty('--sa', '59px'); s.setProperty('--sb', '34px'); });
   const inside = async (n, q) => { const o = await T((q) => q.flatMap((s) => [...document.querySelectorAll(s)].map((e) => { const r = e.getBoundingClientRect(); return [s, Math.round(r.top), Math.round(r.bottom), r.width > 0]; })).filter((v) => !v[3] || v[1] < 59 || v[2] > innerHeight - 34), q); t.ok(!o.length, `${n}: 字とボタンが、時計と下の棒に重ならない ${o.map((v) => v.join(' ')).join(' / ')}`); };
   await inside('はじめの画面', ['#pre', '#title h1 span', '#title h1 em', '#go']);
-  await page.locator('#go').tap(); await run(90); await inside('遊んでいるとき', ['#bar', '#clock', '#pause', '#base', '#fire', '#slip', '#big', '#ink']);
+  await page.locator('#go').tap(); await run(90); await T(() => window.__app.draw(.01)); await inside('遊んでいるとき', ['#bar', '#clock', '#pause', '#base', '#fire', '#slip', '#big', '#ink']);
   await page.locator('#pause').tap(); await inside('ひとやすみ', ['#mMain h2', '#mMain button', '#ver']); await page.locator('#toMan').tap(); await inside('操作説明', ['#man h2', '#manBack']);
   await page.locator('#manBack').tap(); await page.locator('#resume').tap(); await T(() => { window.__app.left = .01; }); await run(480, 8); await inside('けっか', ['#win', '#pct', '#again']);
   await page.setViewportSize({ width: 430, height: 739 }); await T(() => { const s = document.documentElement.style; s.setProperty('--sa', '0px'); s.setProperty('--sb', '0px'); window.__app.pause(true); }); await page.locator('#toMan').tap();
