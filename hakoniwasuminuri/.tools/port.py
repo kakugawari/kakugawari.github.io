@@ -20,7 +20,7 @@ H = one(H, '<button class="sub" id="quit">やめてタイトルへ</button>\n', 
 C = C.replace('env(safe-area-inset-top)', 'var(--sa)').replace('env(safe-area-inset-bottom)', 'var(--sb)')
 if 'env(' in C: sys.exit('よはくの書き方が増えている')
 C = one(C, ':root{--paper:', ''':root{--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--paper:''')
-C = one(C, '#man dl{max-height:calc(100vh - 280px);max-height:calc(100dvh - 280px);', '#man dl{max-height:calc(100vh - 280px - var(--sa) - var(--sb));max-height:calc(100dvh - 280px - var(--sa) - var(--sb));')
+C = one(C, '#man dl{max-height:calc(100vh - 280px);max-height:calc(100dvh - 280px);', '#man dl{max-height:calc(100vh - 230px - 2*var(--sa));max-height:calc(100dvh - 230px - 2*var(--sa));')
 C = '''/* 字は使う分だけを入れてある (fonts/。足りない字が出たら fonts.test.js が落ちる)。ネットが無くても同じ字で出る */
 @font-face{font-family:"Yuji Boku";src:url(./fonts/yuji-boku.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(./fonts/zen-maru-500.woff2) format("woff2");font-display:swap}
