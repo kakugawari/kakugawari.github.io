@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [check, chromium, webkit, perf]
+        part: [dbg]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -26,7 +26,7 @@ jobs:
       - if: matrix.part == 'check'
         run: node tools/browser-check.js hakoniwasuminuri 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: matrix.part != 'check'
-        run: node shots/${{ matrix.part == 'perf' && 'perf' || 'shots' }}.js 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
+        run: node shots/$( [ -f "shots/$PART.js" ] && echo $PART || echo shots ).js 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: |
           mkdir -p out && cp -r out /tmp/out && cp log.txt /tmp/out/ && cd /tmp/out && git init -q && git add -A

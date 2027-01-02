@@ -1,0 +1,10 @@
+const pw = require('playwright'), { spawn } = require('child_process'); const srv = spawn('node', ['tools/serve.js', '8123'], { stdio: 'ignore' });
+(async () => { await new Promise((r) => setTimeout(r, 1000)); const b = await pw.chromium.launch(), c = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await c.newPage(); page.on('pageerror', (e) => console.log('ERR', e.message));
+  await page.goto('http://localhost:8123/hakoniwasuminuri/?test&dye=256'); const T = (f, a) => page.evaluate(f, a); const cdp = await c.newCDPSession(page); const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await page.locator('#go').tap(); await T(() => { __app.run(90); window.LOG = []; for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'click']) addEventListener(n, (e) => LOG.push([n, e.target.id, e.pointerId ?? e.touches?.length, e.isPrimary, Math.round(e.clientX)].join(':')), true); });
+  const log = async (n) => console.log(n, await T(() => LOG.splice(0).join(' ')), JSON.stringify(await T(() => [__app.press, __app.pad, __app.paused, __app.mode])));
+  const L = { x: 100, y: 780, id: 0 }, F = { x: 343, y: 843, id: 1 };
+  await touch('touchStart', [L]); await log('L down'); await touch('touchMove', [{ ...L, y: 730 }]); await log('L move'); await touch('touchStart', [{ ...L, y: 730 }, F]); await log('F down');
+  await touch('touchMove', [{ ...L, y: 730 }, { ...F, x: 343, y: 701 }]); await log('F move'); await page.waitForTimeout(300); await log('later'); await touch('touchEnd', []); await log('end'); await page.waitForTimeout(300); await log('later');
+  await page.locator('#pause').tap(); await log('pause'); await page.waitForTimeout(500); await log('later'); await page.locator('#pause').tap({ force: true }).catch((e) => console.log(e.message)); await page.waitForTimeout(300); await log('pause2');
+  await b.close(); srv.kill(); process.exit(0); })();
