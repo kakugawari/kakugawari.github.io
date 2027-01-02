@@ -185,6 +185,7 @@ const tvEnd=()=>{const s=tv.src;tv.onplaying=null;tv.pause();tv.removeAttribute(
 $('go').onclick=()=>{"""),
 ("const start=()=>{play=true;","const start=()=>{play=true;tvEnd();"),
 ("if(still){last=0;return}","if(still||!play){last=0;return}"),
+("go.textContent=goText();await new Promise(r=>{requestAnimationFrame(","go.textContent=goText();await Promise.race([$('tb').firstChild.decode().catch(()=>{}),new Promise(r=>setTimeout(r,500))]);/* 島の用意で手がふさがる前に、タイトルの絵を出し切る */await new Promise(r=>{requestAnimationFrame("),
 ("go.textContent=goText();up=true;requestAnimationFrame(loop);","go.textContent=goText();sim(.016);render(0);/* はじめの 1 枚を かくれて描いておく */up=true;requestAnimationFrame(loop);"),
 ("else if(AC&&$('menu').style.display!=='flex')AC.resume().catch(()=>{})});","else{if(!play&&tv.src)tvGo();if(AC&&$('menu').style.display!=='flex')AC.resume().catch(()=>{})}});"),
 ])

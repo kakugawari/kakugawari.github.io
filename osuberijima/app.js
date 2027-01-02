@@ -1418,7 +1418,7 @@ async function makeIsle(tick){
  carve()}
 /* タイトルのボタンは はじめから押せる。島の用意が先に終わっていなければ、終わりしだい始める */
 let up=false,want=false;const goText=()=>/1/.test(store('got')||'')||store('pos')?'つづきから':'冒険にでる';
-async function boot(){const tick=()=>new Promise(r=>setTimeout(r)),go=$('go');go.textContent=goText();await new Promise(r=>{requestAnimationFrame(()=>setTimeout(r));setTimeout(r,80)});/* タイトルを先に見せる */initGL();
+async function boot(){const tick=()=>new Promise(r=>setTimeout(r)),go=$('go');go.textContent=goText();await Promise.race([$('tb').firstChild.decode().catch(()=>{}),new Promise(r=>setTimeout(r,500))]);/* 島の用意で手がふさがる前に、タイトルの絵を出し切る */await new Promise(r=>{requestAnimationFrame(()=>setTimeout(r));setTimeout(r,80)});/* タイトルを先に見せる */initGL();
  /* 計算ずみの島を待つ。遅いときは (はじめての時の通信) 自分でも計算しはじめ、先にできた方を使う。できる島はどちらも同じ */
  let file=null,ls=null;isle.then(b=>{file=b});const take=()=>{const b=file;file=null;return ls=b&&Island.unpack(b,W,hgt,tmask)};
  await Promise.race([isle,new Promise(r=>setTimeout(r,700))]);if(!take())await makeIsle(async()=>{await tick();return take()});
