@@ -12,21 +12,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [cap_1_9, cap_2_9, cap_3_9]
+        part: [chromium-live, webkit-live]
     env:
       PART: ${{ matrix.part }}
+      BUILD: "1124329"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.part == 'webkit' && 'webkit' || 'chromium' }}
+      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ startsWith(matrix.part, 'webkit') && 'webkit' || 'chromium' }}
       - if: ${{ !startsWith(matrix.part, 'check') && !startsWith(matrix.part, 'cap') }}
         run: sudo apt-get install -y -q fonts-noto-cjk
       - if: startsWith(matrix.part, 'check')
         run: node tools/browser-check.js hakoniwasuminuri 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: ${{ !startsWith(matrix.part, 'check') }}
-        run: N=${PART#cap_}; node hakoniwasuminuri/.tools/icon/cap.js ${N%_9} 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
+        run: node shots/live.js 2>&1 | tee -a log.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: |
           mkdir -p out && cp -r out /tmp/out && cp log.txt /tmp/out/ && cd /tmp/out && git init -q && git add -A
