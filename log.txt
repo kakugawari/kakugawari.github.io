@@ -1,0 +1,21 @@
+OK   元のすみぬり合戦に記録をつくった {"v":1,"records":{},"unlocks":{},"wallet":{"coins":0},"collection":{},"pity":{},"settings":{},"app":{"fluid":1,"look":2,"snd":0,"st":2,"v":3}}
+OK   新しい版とタイトル {"b":"1124329","t":"はこにわ すみぬり合戦","none":true}
+OK   ファイルとアイコンがマージした物と同じ
+OK   元のすみぬり合戦のファイルは、そのまま
+OK   ホーム画面の名前「はこすみぬり」
+OK   ホーム画面のアイコン https://kakugawari.github.io/hakoniwasuminuri/apple-touch-icon.png,180,はこすみぬり
+OK   ボタンから試合が始まり、時計が進む
+OK   さいごまで遊べて、勝ち負けが出る over / 墨の勝ち！ / 墨 58% / 朱 42%
+OK   記録が自分の場所に残る
+OK   元のすみぬり合戦の記録は、そのまま
+OK   アプリ一覧に出る (はこにわ すみぬり合戦)
+OK   一覧のアイコンの絵が出る
+OK   元のすみぬり合戦も一覧にある
+控え [
+  'kakugawari-suminuri-1124329',
+  'kakugawari-hakoniwasuminuri-1124329'
+]
+OK   電波なしで閉じて開き直しても、さいごまで遊べる over / 墨の勝ち！ / 墨 67% / 朱 33%
+OK   元のすみぬり合戦も電波なしで開けて、記録もそのまま
+OK   エラー 0 
+RESULT 0 ng
