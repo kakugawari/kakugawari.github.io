@@ -160,15 +160,21 @@ module.exports = async function (page, t) {
   t.ok(await page.locator('#adv').isVisible() && inSafe(ad) && ad.b <= H - 34, `「つよくなる ヒント」が開いて収まる (${Math.round(ad.t)}〜${Math.round(ad.b)})`);
   await page.locator('#ax').tap();
   t.ok(await T(() => !window.__app.paused), 'とじると遊べる');
+  await page.locator('#pause').tap(); await page.locator('#tdo').tap();
+  const td = await box('#adv > div'), rowN = await page.locator('#al button').count();
+  t.ok(rowN >= 12 && inSafe(td) && td.b <= H - 34 && await T(() => { const e = [...document.querySelectorAll('#adv > div, #al')].find((e) => e.scrollHeight > e.clientHeight + 4); if (!e) return true; e.scrollTop = 1e5; return e.scrollTop > 0; }), `「やることちょう」が開いて収まり、最後まで送れる (${rowN} 行・${Math.round(td.t)}〜${Math.round(td.b)})`);
+  await page.locator('#al button').first().tap();
+  if (await page.locator('#adv').isVisible()) await page.locator('#ax').tap();
+  t.ok(await T(() => !window.__app.paused), 'えらんで閉じると遊べる');
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
 
-  // ほこら 9 つと天空、コース、組手、つり、龍、結末: エラーなく動く
+  // ほこら 15 と天空、コース、組手、つり、龍、結末: エラーなく動く
   const rooms = await T(() => {
     const A = window.__app, out = [];
     for (const k of [...A.HOKO.map((_, i) => i), 99]) { A.home(); A.enterRoom(k); window.__step(1.5); const ok = !!A.room && isFinite(A.hero.p[0] + A.hero.p[1] + A.hero.p[2]); A.render(0); A.leaveRoom(); window.__step(1.5); out.push(ok && !A.room); A.hero.inv = 9; A.hero.dead = 0; }
     return out;
   });
-  t.ok(rooms.length === 10 && rooms.every(Boolean), `ほこら 9 つと天空に入って出られる (${rooms.filter(Boolean).length} / 10)`);
+  t.ok(rooms.length === 16 && rooms.every(Boolean), `ほこら 15 と天空に入って出られる (${rooms.filter(Boolean).length} / 16)`);
   const more = await T(() => {
     const A = window.__app, o = {};
     for (const c of [0, 1, 2]) { A.home(); A.startRun(c); window.__step(6); o['run' + c] = !!A.run && A.run.t > 0; A.stopRun(); }
@@ -232,12 +238,35 @@ module.exports = async function (page, t) {
   const live = await T(async () => { const A = window.__app; A.home(); A.hero.inv = 99; A.scale = .3; A.still = false; A.keys.KeyW = 1; const p = [...A.hero.p]; let n = 0; const s = performance.now(); while (performance.now() - s < 4000 || n < 4) { await new Promise(requestAnimationFrame); n++; } A.keys.KeyW = 0; A.still = true; return { n, d: Math.hypot(A.hero.p[0] - p[0], A.hero.p[2] - p[2]) }; });
   t.ok(live.d > .1, `止めずに動かしても歩く (${live.n} コマで ${live.d.toFixed(1)})`);
 
+  // クリアのあと: 外海の 4 つの島の主と影 → 記録 → 島の上で閉じても、そこから
+  const sea = await T(() => {
+    const A = window.__app, o = { nu: [] }; A.home(); A.win = true; A.rec.data.app.win = '1'; window.__step(.5); o.story = !!A.stry; window.__step(40); o.told = !A.stry && !!A.nu[5];
+    const beat = (i, x, z) => { let e; for (let k = 0; k < 60 && !A.nu[i]; k++) { e = A.foes.find((e) => e.nu === i && !e.gone && e.st !== 'dead'); if (e) { e.hp = Math.min(e.hp, 1); A.hero.p = [e.x + 2.4, A.H(e.x + 2.4, e.z), e.z]; A.hero.yaw = Math.PI / 2; A.hero.v = [0, 0, 0]; } else if (k < 1) A.hero.p = [x, A.H(x, z), z]; A.hero.inv = 99; A.hero.dead = 0; A.setSt('ground'); A.inp.atk = 1; window.__step(.3); } window.__step(1.5); return !!A.nu[i]; };
+    const h0 = A.hpMax(); A.NU.forEach(([x, z], i) => { A.home(); A.hero.p = [x, A.H(x, z + 12), z + 12]; A.hero.inv = 99; A.setSt('ground'); window.__step(.5); const e = A.foes.find((e) => e.nu === i); const hp = e && e.hp; o.nu.push([hp, beat(i, x, z), A.H(x, z) > 2].join()); window.__step(6); });
+    o.heart = A.hpMax() - h0; A.home(); A.hero.p = [A.ARENA[0], A.H(...A.ARENA), A.ARENA[1] + 6]; A.setSt('ground'); window.__step(1); o.kst = !!A.stry; window.__step(14); A.hero.inv = 99; o.kage = !A.stry && A.foes.some((e) => e.nu === 4); o.kwin = beat(4, ...A.ARENA);
+    return o;
+  });
+  t.ok(sea.story && sea.told, 'クリアしたあと、風の龍の物語が出て、外海の島の主が現れる');
+  t.ok(sea.nu.every((v) => /^\d+,true,true$/.test(v)) && sea.heart === 2, `4 つの島の主がいて、たおすと記録され、ハートが 2 つ増える (${sea.nu.join(' / ')} / +${sea.heart})`);
+  t.ok(sea.kst && sea.kage && sea.kwin, '4 体のあと、土俵で影のおすべり侍と戦える');
+  await wait(() => window.__app.stry, 5000); await step(45);
+  for (const [i, n] of [[0, 'ほのお'], [1, '竹'], [2, '花'], [3, '月']]) {
+    const c = await T((i) => window.__app.NU[i], i), p = await close(c[0] + 5, c[1] + 11, ''), q = await again();
+    t.ok(near(q, p) && await st() === 'ground' && await T(() => window.__app.nu.slice(0, 5).every(Boolean)), `${n}の島の上で閉じても、そこから始まる (${p.map((v) => v.toFixed(1))} → ${q})`);
+  }
+  // 前の版の記録 (ほこら 9・やぐら 8・温泉 8・刀 3) が、増えた分だけ空きになって残る
+  await T(() => { const A = window.__app; A.home(); const a = A.rec.data.app; Object.assign(a, { hok: '101000001' + '111000001', map: '11000001', hot: '10100000', bag: JSON.stringify({ n: [3], mx: [20], ck: [1], sw: [1, 0, 1] }) }); delete a.nu; PWA.flush(); Storage.prototype.setItem = () => {}; });
+  await again();
+  const old = await T(() => { const A = window.__app, b = (a) => a.map((x) => x ? 1 : 0).join(''); return [b(A.saved.hok), b(A.saved.mapO), b(A.saved.hot), A.bag.sw.join(''), A.bag.n[0], A.nu.join('')].join(); });
+  t.ok(old === '101000001000000,110000010000,101000000000,1010,3,falsefalsefalsefalsefalsefalse' || old === '101000001000000,110000010000,101000000000,1010,3,000000', `前の版のほこら・地図・温泉・刀の記録が残る (${old})`);
+  await step(45); await T(() => window.__app.home()); await step(.2);
+
   // ぜんぶはじめから: 1 回では消えない
   await page.locator('#pause').tap();
   const rs = page.locator('#reset'); await rs.scrollIntoViewIfNeeded(); await rs.tap();
   t.ok(await page.locator('#num').textContent() === '1 / 12', '「ぜんぶはじめから」は 1 回では消えない');
   await rs.tap();
-  t.ok(await page.locator('#num').textContent() === '0 / 12' && await T(() => !window.__app.rec.data.app.got && !window.__app.rec.data.app.pos), 'もう 1 回で、はじめに戻る。場所の記録も消える');
+  t.ok(await page.locator('#num').textContent() === '0 / 12' && await T(() => !window.__app.rec.data.app.got && !window.__app.rec.data.app.pos && !window.__app.rec.data.app.nu), 'もう 1 回で、はじめに戻る。場所の記録も消える');
 
   // 壊れた記録でも開ける
   await T(() => { const a = window.__app.rec.data.app; for (const k of ['got', 'camp', 'hok', 'map', 'hot', 'bag', 'pos', 'kumi', 'dress', 'vil', 'race', 'ring', 'gh0']) a[k] = '{x'; PWA.flush(); });
