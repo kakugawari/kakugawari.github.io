@@ -75,11 +75,12 @@ module.exports = async function (page, t) {
   // 格納庫: 買う・乗りかえる・炎
   await page.locator('#list .kb').tap(); await run(3, true); t.ok(await mode() === 'hangar' && await page.locator('#hy').textContent() === s2.yen.toLocaleString() + '万円', `格納庫に、ためたお金が出る (${s2.yen}万円)`);
   t.ok(await T(() => window.__app.SH.map((s) => s.c).join() + '/' + window.__app.FL.map((s) => s.c).join()) === '0,200,450,800,1200,1800,2600,4000/0,150,400,900,1500', '値段がもとのまま');
-  await page.locator('#sh button').nth(7).tap(); t.ok(await page.locator('#hg').isDisabled() && /^あと \d+万円$/.test(await page.locator('#hg').textContent()), `足りないと買えない (${await page.locator('#hg').textContent()})`);
   await page.locator('#sh button').nth(1).tap(); await page.locator('#hg').tap(); let s3 = await saved();
   t.ok(s3.yen === s2.yen - 200 && s3.ship === 1 && s3.own.includes(1) && await page.locator('#hg').textContent() === '使用中', '「つばめ」を買うと、200万円へって、すぐ使える');
   await page.locator('#h1').tap(); await page.locator('#sh button').nth(1).tap(); await page.locator('#hg').tap(); s3 = await saved(); t.ok(s3.yen === s2.yen - 350 && s3.fl === 1, '炎の「白刃」も買える');
-  await page.locator('#h0').tap(); await page.locator('#sh button').nth(0).tap(); await page.locator('#hg').tap(); s3 = await saved(); t.ok(s3.ship === 0 && s3.yen === s2.yen - 350, '持っているロケットに乗りかえるのは、ただ');
+  await page.locator('#h0').tap(); await page.locator('#sh button').nth(6).tap(); await page.locator('#hg').tap(); s3 = await saved(); const left = s2.yen - 2950; t.ok(s3.yen === left && s3.ship === 6, `「夜叉」も買える (のこり ${left}万円)`);
+  await page.locator('#sh button').nth(7).tap(); t.ok(left < 4000 && await page.locator('#hg').isDisabled() && await page.locator('#hg').textContent() === `あと ${4000 - left}万円`, `足りないと買えない (${await page.locator('#hg').textContent()})`);
+  await page.locator('#sh button').nth(0).tap(); await page.locator('#hg').tap(); s3 = await saved(); t.ok(s3.ship === 0 && s3.yen === left, '持っているロケットに乗りかえるのは、ただ');
   await page.locator('#sh button').nth(1).tap(); await page.locator('#hg').tap(); await page.locator('#hb').tap(); t.ok(await mode() === 'list', '「もどる」で一覧に戻る');
 
   // 閉じて開き直す
