@@ -40,9 +40,11 @@
 
 ## アイコン
 
-ゲームの人形の部品 (app.js の `BODY`) をそのまま使い、おぼんの上で円をひと筆でかいているところを `.tools/icon/` で描く
-(`node scene.js > s.txt` → `gcc -O3 -march=native -ffast-math -fopenmp rt.c -o rt -lm` → `./rt 1536 110 s.bin < s.txt` → `python3 tone.py s.bin icon.png 1536`)。icon.svg は無い。
-見本は 3 つ (1 ミニチュア写真ふう・2 ドット絵・3 アニメ風)。いまは仮に 1。
+**ゲームの画面そのもの。** `.tools/icon/cap.js` が、app.js の人形・光・広場・墨をそのまま使い、カメラだけ変えて 2048 四方で描き出す
+(置き場のいちばん上で `npm i --no-save playwright` のあと `node hakoniwasuminuri/.tools/icon/cap.js` → `out/1.png`〜`3.png`。それを 180・192・512 に縮める。
+近くで見ても角ばらないように、同じ形の部品を細かく割る所だけが、遊ぶときとちがう)。場面は `cap.json`。icon.svg は無い。
+はじめの 3 案 (別に描いた人形・ドット絵・アニメ風) は、使う人「プレイ中の画面の侍の方がクオリティ高いので、アイコンはそっちを使ってほしい」(2027-01-02) でやめた。
+いまは仮に 1 (走りながら大筆でぬる、正面)。
 
 ## 決めごと
 
