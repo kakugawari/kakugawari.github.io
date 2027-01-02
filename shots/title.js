@@ -12,7 +12,7 @@ const INIT = () => { const T = window.__t = { }; const m = (k) => { if (!(k in T
     // 用意が終わってから押したとき、はじめの 1 枚がどれだけ止まるか
     [p, t] = await go(); const h = await p.evaluate(async () => { const a = performance.now(); document.getElementById('go').click(); let l = a, m = 0; for (let i = 0; i < 20; i++) { await new Promise(requestAnimationFrame); const n = performance.now(); m = Math.max(m, n - l); l = n; } return [Math.round(m), !!document.getElementById('tb')]; }); sum[v].hitch = h[0]; if (v === 'new') ok(!h[1], '始めたら、タイトルの絵と映像は片づく'); await p.close();
     if (v === 'new') {
-      await c.setOffline(true); S_.cut = /./; const o = await c.newPage(); await o.goto(U); await o.waitForFunction(() => __t.up, null, { timeout: 60000 }); await sleep(1500); const x = await o.evaluate(() => ({ t: __t, v: (({ paused, readyState, currentTime, videoWidth }) => [paused, readyState, +currentTime.toFixed(1), videoWidth])(document.getElementById('tv')) })); ok(x.t.pic < 1500, `電波なしでも絵が出る ${JSON.stringify(x)}`); console.log('OFF', JSON.stringify(x)); await o.close(); await c.setOffline(false); S_.cut = null; }
+      await c.setOffline(true); S_.cut = /./; const o = await c.newPage(); await o.goto(U); await o.waitForFunction(() => __t.up, null, { timeout: 60000 }); await sleep(1500); const x = await o.evaluate(() => ({ t: __t, v: (({ paused, readyState, currentTime, videoWidth }) => [paused, readyState, +currentTime.toFixed(1), videoWidth])(document.getElementById('tv')) })); ok(x.t.pic < 800, `電波なしでも絵が出る ${JSON.stringify(x)}`); console.log('OFF', JSON.stringify(x)); await o.close(); await c.setOffline(false); S_.cut = null; }
     await c.close(); }
   console.log('SUM', JSON.stringify(sum)); S_.cur = 'new';
   { // 自動再生が止められたとき
