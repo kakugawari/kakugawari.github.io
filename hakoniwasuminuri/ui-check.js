@@ -27,7 +27,7 @@ module.exports = async function (page, t) {
   t.ok(await T(() => window.__app.mode === 'ready' && window.__app.stage === 2), 'いざ、ぬり合い で「雨の庭」から始まる');
   await run(90); t.ok(await T(() => window.__app.mode === 'play'), '「よーい」「はじめ！」で試合になる');
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  const touch = async (type, pts) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }); await page.waitForTimeout(120); };   // 動かした合図は少しまとめて届く
   const mid = (id) => T((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id);
   const fire = await mid('fire'), slip = await mid('slip'), L = { x: 100, y: 780, id: 0 }, F = { ...fire, id: 1 };
   const at = () => T(() => { const p = window.__app.P1; return { x: p.x, z: p.z, ink: p.ink, sl: p.sl, yaw: window.__app.cam.yaw, a: window.__app.area }; });
@@ -42,9 +42,10 @@ module.exports = async function (page, t) {
   t.ok(Math.abs(p4.yaw - p3.yaw) > .2, '右をなぞると向きがかわる');
 
   // 見張り: 離した合図が届かなくても、次の指で動かせる
-  await T(() => { for (const [id, x, y] of [['move', 90, 780], ['look', 342, 840]]) document.getElementById(id).dispatchEvent(new PointerEvent('pointerdown', { pointerId: 70 + x, pointerType: 'touch', isPrimary: false, bubbles: true, cancelable: true, clientX: x, clientY: y })); }).catch(() => {});
+  await T(() => { for (const [id, x, y] of [['move', 90, 780], ['look', 342, 840]]) { const e = document.getElementById(id); e.setPointerCapture = () => {}; e.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 70 + x, pointerType: 'touch', isPrimary: false, bubbles: true, cancelable: true, clientX: x, clientY: y })); delete e.setPointerCapture; } });
+  const held = await T(() => window.__app.press.fire);
   await touch('touchStart', [L]); await touch('touchMove', [{ ...L, y: 830 }]); const again = await T(() => [window.__app.pad.y > .5, window.__app.press.fire]); await touch('touchEnd', []);
-  t.ok(again[0] && !again[1] && await T(() => window.__app.pad.y === 0), `離した合図が届かなくても、左の丸がきいて「ぬる」が残らない (${again})`);
+  t.ok(held === 1 && again[0] && !again[1] && await T(() => window.__app.pad.y === 0), `離した合図が届かなくても、左の丸がきいて「ぬる」が残らない (${again})`);
 
   // とめる・操作説明・版の番号・音
   await page.locator('#pause').tap(); t.ok(await T(() => window.__app.paused), '「とめる」で止まる');
