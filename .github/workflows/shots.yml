@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [check, check2, check3, check4, check5]
+        part: [cap]
     env:
       PART: ${{ matrix.part }}
     steps:

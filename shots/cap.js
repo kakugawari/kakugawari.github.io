@@ -1,0 +1,16 @@
+// ゲームの画面そのもの (app.js の人形・光・広場・墨) を、カメラだけ変えて描き出す
+const pw = require('playwright'), { spawn } = require('child_process'), fs = require('fs'); fs.mkdirSync('out', { recursive: true });
+const srv = spawn('node', ['tools/serve.js', '8123'], { stdio: 'ignore' }); let J = fs.readFileSync('hakoniwasuminuri/app.js', 'utf8');
+const one = (a, b) => { if (J.split(a).length !== 2) throw Error('目印 ' + a); J = J.replace(a, () => b); };
+one(" if(!view)view={...g,t:[...g.t]}", " if(window.CAM){g=window.CAM;view=null}\n if(!view)view={...g,t:[...g.t]}"); one("if(mode!=='title'&&mode!=='over')for(let s=.6", "if(!window.CAM&&mode!=='title'&&mode!=='over')for(let s=.6");
+one('window.__app={store', 'window.__app={bristle,get bits(){return bits},spray,store'); one('MESH=[mkMesh(5),', 'MESH=[mkMesh(14),'); // 近くで見ても角ばらないように、同じ形を細かく割る
+const SHOTS = JSON.parse(fs.readFileSync('shots/cap.json', 'utf8')), SZ = +process.env.SZ || 480;
+(async () => { await new Promise((r) => setTimeout(r, 1000)); const b = await pw.chromium.launch(), c = await b.newContext({ viewport: { width: SZ, height: SZ }, deviceScaleFactor: SZ > 600 ? 2 : 1, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(120000); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.route('**/hakoniwasuminuri/app.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: J })); await p.goto('http://localhost:8123/hakoniwasuminuri/?test'); await p.waitForFunction(() => window.__app);
+  for (const s of SHOTS) { const u = await p.evaluate((s) => { const a = __app; a.loadStage(s.stage); a.start(); a.run(75, 4); const P = a.P1, Q = a.P2; Object.assign(Q, { x: 14, z: 3.6 }, s.foe || {}); Q.y = a.hy(Q.x, Q.z);
+      for (const l of s.lines || []) { const sd = l.sd || .37, n = l.p.length; let px = l.p[0][0], pz = l.p[0][1], k = 0, L = 0; for (let i = 1; i < n; i++) { const [x1, z1] = l.p[i], D = Math.hypot(x1 - px, z1 - pz), m = Math.max(1, Math.round(D / .16)); for (let j = 1; j <= m; j++) { const x = px + (x1 - px) * j / m, z = pz + (z1 - pz) * j / m; L += .16; a.bristle(x, z, l.r || 1.3, l.t || 1, (x1 - px) / D * 5, (z1 - pz) / D * 5, Math.max(.12, (l.wet ?? .95) - L * (l.fade || 0)), sd); if (++k % 30 === 0) a.fluid(1 / 60); } px = x1; pz = z1; } a.fluid(1 / 60); }
+      for (let i = 0; i < (s.dry ?? 50); i++) a.fluid(1 / 30); for (const q of s.drops || []) a.splat(...q); a.fluid(1 / 60); a.fluid(1 / 60);
+      Object.assign(P, { x: 12, z: 21, vx: 0, vz: 0, sl: 0, hold: 0, sw: 0, bs: 1, t: 1.2, ph: 0, inv: 0, spin: 0, cv: 0 }, s.pose); P.y = a.hy(P.x, P.z) + (s.up || 0); a.bits.length = 0; for (const q of s.bits || []) a.bits.push({ x: P.x + q[0], y: P.y + q[1], z: P.z + q[2], r: q[3], t: q[4] || 1, vx: 0, vy: 0, vz: 0, l: 9 });
+      window.CAM = { t: [P.x + s.cam.o[0], P.y + s.cam.o[1], P.z + s.cam.o[2]], yaw: s.cam.yaw, pitch: s.cam.pitch, d: s.cam.d, f: s.cam.f }; a.draw(.0001); a.draw(.0001); return document.getElementById('gl').toDataURL('image/png'); }, s);
+    fs.writeFileSync(`out/${s.n}.png`, Buffer.from(u.split(',')[1], 'base64')); console.log(s.n); }
+  await b.close(); srv.kill(); process.exit(0); })().catch((e) => { console.log('STOP', e.stack); process.exit(1); });
