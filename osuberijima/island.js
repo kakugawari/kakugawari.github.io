@@ -13,7 +13,7 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.Island = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   // 名前に中身の印が入っている。中身が変われば名前も変わるので、控えが古いままになることはない
-  const FILE = 'island-fe2cd569.bin';
+  const FILE = 'island-1d474d96.bin';
   const HEAD = 20;
 
   /** ファイルを読んでほどく。だめなら null */

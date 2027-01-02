@@ -137,7 +137,7 @@ function posStep(dt){if((posT+=dt)<.5)return;posS+=posT;posT=0;markPos();if(posS
 const keepPos=()=>{if(posA&&!stry){const v=JSON.stringify(posA);if(v!==store('pos'))store('pos',v)}};
 const savePos=()=>{if(!play)return;markPos();keepPos();rec.flush()};
 /* 残した場所へ。無い・おかしいときは何もしない (はじまりの丘のまま) */
-function backPos(){const q=js('pos',null);if(!Array.isArray(q)||q.length!==5||!q.every(Number.isFinite)||hypot(q[0],q[2])>745)return;const[x,y,z,yaw,t]=q,h=floorAt(x,z,y+.3)[0];if(h<-.3)return;putHero(x,h,z,yaw);D.h=clamp(t,0,23.99);posA=q}
+function backPos(){const q=js('pos',null);if(!Array.isArray(q)||q.length!==5||!q.every(Number.isFinite)||max(abs(q[0]),abs(q[2]))>754)return;const[x,y,z,yaw,t]=q,h=floorAt(x,z,y+.3)[0];if(h<-.3)return;putHero(x,h,z,yaw);D.h=clamp(t,0,23.99);posA=q}
 addEventListener('pagehide',savePos);
 $('go').onclick=()=>{"""),
 ("home();$('title').classList.add('hide');","home();if(store('st'))backPos();$('title').classList.add('hide');"),
