@@ -1,0 +1,16 @@
+shot title0
+shot title-mark
+shot ready
+shot play0
+shot play-mark
+shot pause
+shot man
+shot over0
+shot title1
+shot play1
+shot over1
+shot title2
+shot play2
+shot over2
+OK 電波なしで開いて遊べる Yuji Bokunormalloaded,Zen Maru Gothic500unloaded,Zen Maru Gothic700loaded kakugawari-hakoniwasuminuri-shots00
+errors 0 
