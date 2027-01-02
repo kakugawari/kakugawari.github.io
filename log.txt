@@ -1,0 +1,11 @@
+TOP title #72538b #9e4b7b #72538b
+TOP 0 #785790 #a54e7d #785790
+TOP 1 #3985d1 #97bddf #70a1d1
+TOP 2 #48224e #181a48 #46214d
+STOP page.evaluate: TypeError: Cannot read properties of undefined (reading 'x')
+    at eval (eval at evaluate (:377:30), <anonymous>:1:107)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at A (/home/runner/work/kakugawari.github.io/kakugawari.github.io/shots/shots.js:13:74)
+    at /home/runner/work/kakugawari.github.io/kakugawari.github.io/shots/shots.js:21:11
+errors 0 
