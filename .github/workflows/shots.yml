@@ -27,8 +27,8 @@ jobs:
       - run: npm i --no-save playwright && npx playwright install --with-deps ${{ startsWith(matrix.part,'webkit') && 'webkit' || 'chromium' }}
       - name: before
         run: |
-          nohup sh -c 'node shots/live4.js > /tmp/live.log 2>&1; echo $? > /tmp/done' > /dev/null 2>&1 &
-          for i in $(seq 1 100); do [ -f /tmp/ready ] && exit 0; [ -f /tmp/done ] && break; sleep 3; done; cat /tmp/live.log; exit 1
+          nohup sh -c 'node shots/live5.js > /tmp/live.log 2>&1; echo $? > /tmp/done' > /dev/null 2>&1 &
+          for i in $(seq 1 400); do [ -f /tmp/done ] && exit 0; sleep 3; done; cat /tmp/live.log; exit 1
       - name: after
         run: |
           while [ ! -f /tmp/done ]; do sleep 3; done; cat /tmp/live.log; exit $(cat /tmp/done)
