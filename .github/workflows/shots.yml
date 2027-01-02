@@ -1,0 +1,36 @@
+# 見た目の確認だけの、一時的な仕事 (main には入れない)
+name: shots
+on:
+  push:
+    branches: [claude/osuberijima-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [chromium-pic, webkit-hoko, chromium-shoot]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git worktree add -q /tmp/old f67b13ed69eea7465a069d7f87cae72fd279c938
+          (cd /tmp/old && node tools/build-site.js _site old0001)
+          node tools/build-site.js _site new0001
+      - run: npm i --no-save playwright && npx playwright install --with-deps ${{ startsWith(matrix.part,'webkit') && 'webkit' || 'chromium' }}
+      - run: |
+          case "$PART" in *check) node tools/browser-check.js osuberijima;; *shoot) sudo apt-get install -y ffmpeg > /dev/null; node shots/shoot.js && sh shots/enc.sh;; *title) node shots/title.js;; *) node shots/view.js;; esac
+      - if: always()
+        run: |
+          mkdir -p out; cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A
+          git -c user.name=shots -c user.email=shots@localhost commit --allow-empty -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/osuberijima-shots-$PART"

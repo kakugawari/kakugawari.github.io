@@ -149,6 +149,47 @@ $('go').onclick=()=>{"""),
 ])
 if ART: OUT[JS]=rep(OUT[JS],"keepPos();rec.flush()","keepPos()")
 
+# ───── 4. カメラを遠めに・ほこらを出た直後の視点・決まったタイトルの絵 (アプリだけ。2027-01-02 の 3 つのお願い) ─────
+if not ART:
+    sub(D+'/app.js',[
+# 4-1. ふだんの視点を 1.22 倍遠く (龍の背と つりは そのまま)
+("const cam={yaw:0,pitch:.16,d:9.2,","const FAR=1.22;/* 侍からカメラまでの遠さ。1 = アーティファクトと同じ */\nconst cam={yaw:0,pitch:.16,d:9.2*FAR,"),
+("o.st==='ride'?21:o.st==='glide'?12.5:o.st==='slide'?10.2+s*.07:o.st==='climb'?10:fightT>0?(bossOn?12.5:11):room?10.4:9.2;","o.st==='ride'?21:FAR*(o.st==='glide'?12.5:o.st==='slide'?10.2+s*.07:o.st==='climb'?10:fightT>0?(bossOn?12.5:11):room?10.4:9.2);"),
+# 4-2. 場面が切り替わって侍を置くとき、後ろが ほこら・崖・木で ふさがっていたら、いちばん近い ひらけた向きから見る
+("function putHero(x,y,z,yaw){","""/* 侍の後ろ (カメラの通る線) に 何がどれだけあるか。0 = よく見える。ほこらは屋根の広さで見る */
+function camBlock(x,y,z,yaw){let b=0;for(let q=1.5;q<=12;q+=.75){const a=x+sin(yaw)*q,c=z+cos(yaw)*q,h=y+1.75+q*.2;if(H(a,c)+.5>h)b+=2;for(const k of near(a,c))if(k.top>h-.4&&k.y<h&&hypot(a-k.x,c-k.z)<(k.cam||k.tr+.3))b+=k.cam?2:1}return b}
+const camYaw=(x,y,z,yaw,L=[0,.5,-.5,1,-1,1.5,-1.5,2.1,-2.1,PI])=>{let m=1e9,r=yaw;for(const a of L){const b=camBlock(x,y,z,yaw+a);if(b<m){m=b;r=yaw+a}if(!b)break}return r};
+function putHero(x,y,z,yaw){"""),
+("Object.assign(cam,{yaw,pitch:.3,sm:null,free:0,ex:0})}","Object.assign(cam,{yaw:room?yaw:camYaw(x,y,z,yaw),pitch:.3,sm:null,free:0,ex:0,dd:undefined})}"),
+("z:z-.3,y:H(x,z),r:2.35,tr:2.0,top:H(x,z)+4.6,climb:0}","z:z-.3,y:H(x,z),r:2.35,tr:2.0,top:H(x,z)+4.6,climb:0,cam:3.9}"),
+# ほこらを出た侍は、入口を背にせず ななめ前を向く。カメラは真後ろで、ほこらは画面のはしに見える
+("putHero(x,H(x,z+5),z+5,PI);cam.yaw=.5})}","const Y=H(x,z+5.5),y=camYaw(x,Y,z+5.5,PI,[1.2,-1.2,1.5,-1.5,1,-1,1.8,-1.8,2.3,-2.3]);putHero(x,Y,z+5.5,y);cam.yaw=y;cam.pitch=.2;cam.d=9.2*FAR})}"),
+# コースは道の向きのまま
+("putHero(t.L[1][0],H(t.L[1][0],t.L[1][1]),t.L[1][1],t.yaw);","putHero(t.L[1][0],H(t.L[1][0],t.L[1][1]),t.L[1][1],t.yaw);cam.yaw=t.yaw;"),
+("putHero(b.x,H(b.x,b.z),b.z,y);o.v=","putHero(b.x,H(b.x,b.z),b.z,y);cam.yaw=y;o.v="),
+# 歩いていてカメラが ほこらの中に入ったら、侍を かくす所だけ 透かす (木の葉と同じ見せ方)
+("uniform float uFlash,uGhost,uPat;uniform vec4 uPc;out vec4 o;void main(){","""uniform float uFlash,uGhost,uPat,uSee;uniform vec4 uPc;out vec4 o;void main(){
+ if(uSee>.5){vec3 a=w-uCam,b=uHero+vec3(0.,1.,0.)-uCam;float d=length(a),e=length(b),k=max(smoothstep(.975,.90,dot(a,b)/(d*e+.001))*smoothstep(1.5,4.5,d),smoothstep(.86,.95,d/e));if(k<.98&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>=k)discard;}
+ """),
+("HOKO.forEach(([x,z])=>{const h=H(x,z);ok(x,h+2,z,5,520)&&one(G.hoko,T(x,h,z))});","u.uSee&&gl.uniform1f(u.uSee,1);HOKO.forEach(([x,z])=>{const h=H(x,z);ok(x,h+2,z,5,520)&&one(G.hoko,T(x,h,z))});u.uSee&&gl.uniform1f(u.uSee,0);"),
+# 4-3. タイトルは、先に撮っておいた絵と映像 (title.mp4)。島の用意は その後ろで進め、タイトルの間は 3D を描かない
+("$('go').onclick=()=>{","""/* タイトルの映像。絵 (index.html に入っている) の続きから始まる。島のファイルの後で読み、読めない・自動で流せないときは 絵のまま */
+const tv=$('tv');const tvGo=()=>tv.play().catch(()=>addEventListener('pointerdown',()=>{if(!play)tv.play().catch(()=>{})},{once:true}));
+if(!matchMedia('(min-aspect-ratio:1/1),(prefers-reduced-motion:reduce)').matches)(isle||Promise.resolve()).then(()=>fetch('./title.mp4')).then(r=>r.ok?r.blob():null).then(b=>{if(!b||play)return;tv.onplaying=()=>tv.classList.add('on');tv.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));tvGo()}).catch(()=>{});
+const tvEnd=()=>{const s=tv.src;tv.onplaying=null;tv.pause();tv.removeAttribute('src');tv.load();$('tb').remove();if(s)URL.revokeObjectURL(s)};
+$('go').onclick=()=>{"""),
+("const start=()=>{play=true;","const start=()=>{play=true;tvEnd();"),
+("if(still){last=0;return}","if(still||!play){last=0;return}"),
+("go.textContent=goText();up=true;requestAnimationFrame(loop);","go.textContent=goText();sim(.016);render(0);/* はじめの 1 枚を かくれて描いておく */up=true;requestAnimationFrame(loop);"),
+("else if(AC&&$('menu').style.display!=='flex')AC.resume().catch(()=>{})});","else{if(!play&&tv.src)tvGo();if(AC&&$('menu').style.display!=='flex')AC.resume().catch(()=>{})}});"),
+])
+    import base64
+    sub(D+'/index.html',[('<canvas id="c"></canvas>\n','<canvas id="c"></canvas>\n<div id="tb" aria-hidden="true"><img src="data:image/webp;base64,'+base64.b64encode(open(HERE+'/.tools/title.webp','rb').read()).decode()+'" alt=""><video id="tv" muted loop playsinline preload="none" disablepictureinpicture></video></div>\n')])
+    sub(D+'/styles.css',[("button{font:inherit;","""/* タイトルの絵と映像。横長の画面は 横長の絵だけ */
+#tb{position:absolute;inset:0;pointer-events:none;overflow:hidden}#tb img,#tb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#tb video{opacity:0}#tb video.on{opacity:1}
+@media (min-aspect-ratio:1/1){#tb{background:url(./title-wide.webp) center/cover}#tb img,#tb video{display:none}}
+button{font:inherit;""")])
+
 if ART: OUT={ART[1]:OUT[JS]}
 for p,s in OUT.items(): open(p,'w',encoding='utf8').write(s)
 print('当てた:',', '.join(os.path.basename(p) for p in OUT))
