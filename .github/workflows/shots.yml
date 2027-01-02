@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chromium-story]
+        part: [chromium-title, webkit-title, chromium-check]
     env:
       PART: ${{ matrix.part }}
 
