@@ -1,0 +1,7 @@
+// 1 コマを描く時間 (前と後)。同じ場所・同じ時刻で、交互に 3 回ずつ
+const { pw, B, S_, ok, ctx, open, end } = require('./lib');
+(async () => { const b = await pw[B].launch(), R = { old: {}, new: {} }, P = {};
+  for (const v of ['old', 'new']) { S_.cur = v; const c = await ctx(b), p = P[v] = await open(c); await p.evaluate(() => { document.getElementById('go').click(); if (document.getElementById('ns')) document.getElementById('ns').click(); step(1); window.at = (x, z, yaw) => { const A = __app; A.home(); A.hero.p = [x, A.H(x, z), z]; A.hero.yaw = A.cam.yaw = yaw; A.hero.inv = 99; A.foes.length = 0; A.D.h = 10; step(1.5); const gl = document.getElementById('c').getContext('webgl2'), q = new Uint8Array(4), L = []; for (let i = 0; i < 7; i++) { const t = performance.now(); A.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, q); L.push(performance.now() - t); } return L.sort((a, b) => a - b)[3]; }; }); }
+  const S = [['はじまりの丘', 0, 212, 0], ['ほこらの前', 36, 284, 4], ['森', -230, 160, 1]]; for (let k = 0; k < 3; k++) for (const v of ['old', 'new']) for (const [n, ...a] of S) (R[v][n] = R[v][n] || []).push(await P[v].evaluate((a) => at(...a), a));
+  for (const [n] of S) { const m = (v) => R[v][n].sort((a, b) => a - b)[1]; console.log('CAM', n, m('old').toFixed(0), '→', m('new').toFixed(0), 'ms'); ok(m('new') < m('old') * 1.15, n + ' の重さは ほぼ同じ'); }
+  await end(b); })().catch((e) => { console.log('STOP', e.stack); process.exit(1); });
