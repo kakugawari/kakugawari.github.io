@@ -22,6 +22,54 @@ module.exports = async function (page, t) {
   t.ok(logo.use.length === 2 && logo.use.every((h) => /href="#logo"/.test(h)) && logo.red === 2, 'どの画面のロゴも同じ (O が赤い二重丸)');
   t.ok(logo.wait !== logo.rec, `待っているときと記録中で、帯の色がちがう (${logo.wait} / ${logo.rec})`);
 
+  // 始める前に、置き方・並べ方・先手後手が絵と言葉で出ている
+  const guide = await page.evaluate(() => [...document.querySelectorAll('#start li')].map((l) => [!!l.querySelector('svg'), l.textContent.trim(), l.getBoundingClientRect().bottom]));
+  const camB = await page.evaluate(() => document.getElementById('bCam').getBoundingClientRect().bottom);
+  t.ok(guide.length === 4 && guide.slice(0, 3).every((g) => g[0]) && /縦でも横でも/.test(guide[0][1]) && /最初の形/.test(guide[1][1]) && /先に指した人が先手/.test(guide[2][1]), '始める前に、置き方・並べ方・先手後手の決まり方が絵 3 つで出る');
+  t.ok(camB <= page.viewportSize().height, `「カメラで記録する」が、送らなくても見える (${Math.round(camB)} / ${page.viewportSize().height})`);
+
+  // 読めないあいだは、理由と直し方を出す。四隅合わせは、自動で見つからないときだけ
+  const why = await page.evaluate(() => {
+    const A = window.__app, $ = (i) => document.getElementById(i), S = window.KifuSim, c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); let s = 0;
+    const sim = new S.Sim({ w: 1280, h: 720, cell: 58, seed: 5, moves: S.DEMO(), think: [.7, 1.3], angle: 0, shade: .2 });
+    const run = (sec, f) => { for (const e = s + sec; s < e; s += 1 / 3) { f(); A.step(s); A.paint(); } const b = $('bCorner').hidden; return { msg: $('msg').textContent, hint: $('hint').textContent, cls: $('stat').className, corner: !b, marks: A.marks.length, phase: A.T.phase }; };
+    const fill = (v) => () => { g.fillStyle = v; g.fillRect(0, 0, 1280, 720); }, board = () => sim.draw(g, 0);
+    A.begin('test'); A.setup(c, 1280, 720); const o = {};
+    o.first = run(1, fill('#777')); o.none = run(9, fill('#777')); o.dark = run(3, fill('#050505'));
+    const miss = () => { board(); const Q = A.T.found && A.T.found.quad; if (!Q) return; const H = Kifu.homography([[0, 0], [9, 0], [9, 9], [0, 9]], Q), a = Kifu.proj(H, 4, 6), b = Kifu.proj(H, 4, 4), u = Kifu.proj(H, 5, 6)[0] - a[0]; g.drawImage(c, b[0], b[1], u, u, a[0], a[1], u, u); };
+    board(); A.T.found = Kifu.detect(Kifu.toGray(g.getImageData(0, 0, 1280, 720).data, 1280, 720)); o.miss = run(2, miss);
+    o.ready = run(2, board);
+    o.lost = run(4, fill('#777')); o.back = run(3, board);
+    A.end(); return o;
+  });
+  t.ok(why.first.msg === '盤をさがしています' && !why.first.corner && why.none.msg === '盤が見つかりません' && why.none.hint && why.none.corner, `盤が見つからないと、直し方と「四隅を手で合わせる」が出る (${why.none.msg}／${why.none.hint})`);
+  t.ok(/暗くて/.test(why.dark.msg), `暗いと、そう言う (${why.dark.msg}／${why.dark.hint})`);
+  t.ok(/^あと1マス/.test(why.miss.msg) && why.miss.marks === 1, `駒が足りないと、数とマスの印が出る (${why.miss.msg}／${why.miss.hint})`);
+  t.ok(why.ready.cls === 'ready' && /準備できました/.test(why.ready.msg) && /先手/.test(why.ready.hint) && !why.ready.corner, `そろうと、緑の合図になり、四隅のボタンは消える (${why.ready.msg}／${why.ready.hint})`);
+  t.ok(why.lost.cls === 'warn' && /見失いました/.test(why.lost.msg) && why.back.cls === 'ready', `盤が画面から出ると知らせ、もどすと続きになる (${why.lost.msg} → ${why.back.msg})`);
+
+  // 手で持ったくらいの揺れでも読む (2027-01-02 までの版は、1 手も読まなかった)
+  const sway = await page.evaluate(async () => {
+    const A = window.__app, S = window.KifuSim, ms = S.DEMO().slice(0, 12), sim = new S.Sim({ w: 1280, h: 720, cell: 50, seed: 7, moves: ms, think: [.7, 1.3], angle: 3, shade: .2 });
+    const a = document.createElement('canvas'), c = document.createElement('canvas'); a.width = c.width = 1280; a.height = c.height = 720; const ag = a.getContext('2d'), g = c.getContext('2d'), si = (s, f, p) => Math.sin(2 * Math.PI * f * s + p);
+    A.begin('test'); A.setup(c, 1280, 720); let side = '';
+    for (let s = 0; s < sim.dur; s += 1 / 6) {
+      sim.draw(ag, s); g.save(); g.fillStyle = '#555'; g.fillRect(0, 0, 1280, 720); g.translate(640 + 11 * si(s, .27, .4) + 5 * si(s, .8, 1.8), 360 + 11 * si(s, .23, 2.1) + 5 * si(s, .9, .3)); g.rotate(.012 * si(s, .19, 1)); g.drawImage(a, -640, -360); g.restore(); A.step(s);
+      if (A.moves.length === 1 && !side) side = document.getElementById('hint').textContent;
+    }
+    A.paint(); return { ok: ms.filter((m, i) => A.moves[i] && Kifu.same(m, A.moves[i])).length, n: A.moves.length, all: ms.length, side };
+  });
+  t.ok(sway.ok === sway.all && sway.n === sway.all, `手で持ったくらい揺れていても読む (${sway.ok}/${sway.all}手)`);
+  t.ok(/次は △後手/.test(sway.side), `1 手指すと、次がどちらの番か出る (${sway.side})`);
+  await page.evaluate(() => { window.__app.end(); window.__app.games().length = 0; });
+  await page.reload({ waitUntil: 'load' });
+
+  // 音の合図は止められて、次に開いても覚えている
+  await page.evaluate(() => { window.__app.begin('test'); }); await page.locator('#bSound').tap();
+  const snd = await page.evaluate(() => [document.getElementById('bSound').textContent, JSON.parse(localStorage.getItem('kakugawari:kifulog')).app.sound]);
+  t.ok(snd[0] === '音 なし' && snd[1] === false, `音の合図を止められて、覚えている (${snd[0]})`);
+  await page.evaluate((k) => localStorage.removeItem(k), KEY); await page.reload({ waitUntil: 'load' });
+
   // 見本の対局を最後まで読む
   const read = await page.evaluate(async () => {
     const A = window.__app, S = window.KifuSim, ms = S.DEMO();
