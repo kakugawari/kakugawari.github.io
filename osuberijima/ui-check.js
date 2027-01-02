@@ -28,6 +28,12 @@ module.exports = async function (page, t) {
   t.ok((await T(() => window.__say.join())) === '冒険にでるfalse', `タイトルのボタンの字は、開いたときから変わらない (${await T(() => window.__say.join())})`);
   await T(() => { window.__app.rec.data.app = {}; PWA.flush(); }); await page.unroute('**/island-*.bin'); await page.reload({ waitUntil: 'load' });
 
+  // 見張り: タイトルは、島の用意を待たずに絵が出る。映像が読めなくても・自動で流せなくても 絵のまま
+  const pic = await T(() => { const i = document.querySelector('#tb img'), r = i.getBoundingClientRect(), v = document.getElementById('tv'); return { in: i.src.startsWith('data:image/webp'), ok: i.complete && i.naturalWidth > 600, size: [r.top, r.width, r.height].join(), v: v.muted && v.loop && v.playsInline, mp4: !!v.canPlayType('video/mp4; codecs="avc1.640028"') }; });
+  t.ok(pic.in && pic.ok && pic.size === `0,${W},${H}` && pic.v, `タイトルの絵は index.html に入っていて、画面いっぱいに出る (${JSON.stringify(pic)})`);
+  t.ok(await T(async () => { const r = await fetch('./title.mp4'), b = new Uint8Array(await r.arrayBuffer()); return r.ok && b.length > 2e5 && b.length < 3e6 && String.fromCharCode(...b.slice(4, 8)) === 'ftyp'; }), 'タイトルの映像がある (3MB より小さい)');
+  if (pic.mp4) t.ok(await wait(() => { const v = document.getElementById('tv'); return v.classList.contains('on') && v.currentTime > .3; }, 20000), 'タイトルの映像が ひとりでに流れる'); else t.skip('この Chromium は H.264 を流せない (映像は WebKit で見る)');
+
   // 島ができる
   t.ok(await ready(), `島ができて、はじめられる (${await page.locator('#go').textContent()})`);
   t.ok(await page.locator('#go').textContent() === '冒険にでる', 'はじめての時は「冒険にでる」');
@@ -54,6 +60,7 @@ module.exports = async function (page, t) {
   await page.locator('#go').tap();
   t.ok(await wait(() => window.__app.play && window.__app.stry), '「冒険にでる」で物語が始まる');
   t.ok(await T(() => window.__app.AC && window.__app.AC.state === 'running'), '音の出口が動いている');
+  t.ok(await T(() => !document.getElementById('tb')), '始めたら、タイトルの絵と映像は片づく');
   await page.locator('#ns').tap();
   t.ok(await wait(() => !window.__app.stry && !document.getElementById('nar').classList.contains('on')), '「とばす」で島に立つ');
   // 見張り: とばした場面の嵐が残って、青空なのに「かみなりだ」と出ない (最初の道案内が消えていた)
@@ -175,6 +182,22 @@ module.exports = async function (page, t) {
     return out;
   });
   t.ok(rooms.length === 16 && rooms.every(Boolean), `ほこら 15 と天空に入って出られる (${rooms.filter(Boolean).length} / 16)`);
+  // 見張り: ほこらを出たら、はじめのコマから侍の真後ろ。間に ほこらも山も無い (もとは正面からで、向きを変えると屋根の中を通った)
+  const outs = await T(() => {
+    const A = window.__app, out = [];
+    for (let k = 0; k < A.HOKO.length; k++) {
+      A.home(); A.enterRoom(k); window.__step(1); A.leaveRoom(); for (let i = 0; i < 200 && A.room; i++) A.sim(1 / 60);
+      const [x, z] = A.HOKO[k], y = A.H(x, z), c = A.cam.p, h = A.hero.p, L = Math.hypot(h[0] - c[0], h[2] - c[2]); let cut = 0;
+      for (let i = 0; i <= 40; i++) { const q = [0, 1, 2].map((j) => c[j] + (h[j] + (j === 1 ? 1 : 0) - c[j]) * i / 40); if (Math.abs(q[0] - x) < 3.3 && Math.abs(q[2] - z) < 2.9 && q[1] < y + 5 || A.H(q[0], q[2]) > q[1]) cut++; }
+      const back = -((h[0] - c[0]) * Math.sin(A.hero.yaw) + (h[2] - c[2]) * Math.cos(A.hero.yaw)) / L;
+      if (A.room || cut || back < .95 || L < 8 || (c[1] - h[1]) / L > .6) out.push([k + 1, cut, back.toFixed(2), L.toFixed(1)].join(':'));
+      A.hero.inv = 9;
+    }
+    return out;
+  });
+  t.ok(!outs.length, `ほこら 15 のどれを出ても、はじめから侍の後ろの ひらけた所から見える (${outs.join(' ') || 'ぜんぶ'})`);
+  const cf = await T(() => { const A = window.__app; A.home(); A.hero.inv = 99; window.__step(4); const c = A.cam.p, h = A.hero.p; return Math.hypot(c[0] - h[0], c[1] - h[1] - 1.75, c[2] - h[2]); });
+  t.ok(cf > 10.8 && cf < 11.6, `ふだんのカメラは 約 11.2m うしろ (${cf.toFixed(1)}。もとは 9.2)`);
   const more = await T(() => {
     const A = window.__app, o = {};
     for (const c of [0, 1, 2]) { A.home(); A.startRun(c); window.__step(6); o['run' + c] = !!A.run && A.run.t > 0; A.stopRun(); }
