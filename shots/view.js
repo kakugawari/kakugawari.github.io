@@ -2,7 +2,7 @@
 const { pw, fs, B, S, sleep, S_, ok, ctx, open, end } = require('./lib');
 (async () => {
   const b = await pw[B].launch(); const REC = { st: '1', got: '111111110000', camp: '11111', hok: '111111111111110' + '111111111111111', gate: '1', win: '1', nu: '000001', map: '111111111111', vil: JSON.stringify({ met: 1 }), bag: JSON.stringify({ n: [3, 1], mx: [20], ck: [1], sw: [1, 1, 0, 0] }) };
-  for (const v of ['old', 'new']) { S_.cur = v; const c = await ctx(b); let p = await open(c); await p.evaluate((r) => { Object.assign(__app.rec.data.app, r); PWA.flush(); }, REC); await p.close(); p = await open(c);
+  for (const v of (process.env.ONLY || 'old,new').split(',')) { S_.cur = v; const c = await ctx(b); let p = await open(c); await p.evaluate((r) => { Object.assign(__app.rec.data.app, r); PWA.flush(); }, REC); await p.close(); p = await open(c);
     await p.evaluate(() => { document.getElementById('go').click(); step(1); __app.home(); __app.hero.inv = 99; });
     await p.evaluate(() => { window.look = (k) => { // カメラの見え方: ほこらの中か・間に屋根や山があるか・侍までの遠さ
         const A = __app, [x, z] = k === 99 ? [-34, -212] : A.HOKO[k], y = A.H(x, z), c = A.cam.p, h = A.hero.p, inH = (a) => k !== 99 && Math.abs(a[0] - x) < 3.15 && a[2] - z > -2.65 && a[2] - z < 2.75 && a[1] < y + 4.78 - 1.35 * (Math.abs(a[0] - x) / 3.1) ** .7 + .25 && a[1] > y; let cut = 0, gr = 0; for (let i = 0; i <= 40; i++) { const t = i / 40, q = [0, 1, 2].map((j) => c[j] + (h[j] + (j === 1 ? 1 : 0) - c[j]) * t); if (inH(q)) cut++; if (A.H(q[0], q[2]) > q[1]) gr++; }

@@ -163,7 +163,7 @@ function putHero(x,y,z,yaw){"""),
 ("Object.assign(cam,{yaw,pitch:.3,sm:null,free:0,ex:0})}","Object.assign(cam,{yaw:room?yaw:camYaw(x,y,z,yaw),pitch:.3,sm:null,free:0,ex:0,dd:undefined})}"),
 ("z:z-.3,y:H(x,z),r:2.35,tr:2.0,top:H(x,z)+4.6,climb:0}","z:z-.3,y:H(x,z),r:2.35,tr:2.0,top:H(x,z)+4.6,climb:0,cam:3.9}"),
 # ほこらを出た侍は、入口を背にせず ななめ前を向く。カメラは真後ろで、ほこらは画面のはしに見える
-("putHero(x,H(x,z+5),z+5,PI);cam.yaw=.5})}","const Y=H(x,z+5.5),y=camYaw(x,Y,z+5.5,PI,[1.4,-1.4,1.65,-1.65,1.15,-1.15,1.9,-1.9,2.3,-2.3]);putHero(x,Y,z+5.5,y);cam.yaw=y;cam.pitch=.2;cam.d=9.2*FAR})}"),
+("putHero(x,H(x,z+5),z+5,PI);cam.yaw=.5})}","const Y=H(x,z+7.5),y=camYaw(x,Y,z+7.5,PI,[1.4,-1.4,1.65,-1.65,1.15,-1.15,1.9,-1.9,2.3,-2.3]);putHero(x,Y,z+7.5,y);cam.yaw=y;cam.pitch=.2;cam.d=9.2*FAR})}"),
 # カメラが ほこらの屋根の中へ回りこまないよう、手前で横へよける (指で見回している間は よけない)
 (" const td=fi?fi.st==='got'?",""" if(!room&&!cine&&!run&&cam.free<0&&o.st!=='ride')for(const[x,z]of HOKO){const a=x-p[0],b=z-p[2],D0=hypot(a,b);if(D0>20||cam.d*cos(cam.pitch)<D0-4.8||abs(cam.p[1]-H(x,z)-2)>5)continue;const e=angd(atan2(a,b),cam.yaw),w=(D0>4.5?Math.asin(4.4/D0):PI/2)-abs(e);if(w>0)cam.yaw+=(e<0?-1:1)*w*min(1,dt*12)}
  const td=fi?fi.st==='got'?"""),
